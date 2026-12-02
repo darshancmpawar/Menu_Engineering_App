@@ -596,11 +596,11 @@ def merge_excluded_items(banned, exclude_items, dates):
             d = dt.date.fromisoformat(str(date_str))
         except (ValueError, TypeError):
             continue
-        if d not in date_set:
+        # /regenerate sends `{date: {slot_id: [dish]}}` under the same key; its
+        # slot ids ('rasam', 'curd') are not dishes to ban.
+        if d not in date_set or not isinstance(items, (list, tuple, set)):
             continue
-        names = {
-            str(i).strip().lower() for i in (items or []) if str(i).strip()
-        }
+        names = {str(i).strip().lower() for i in items if str(i).strip()}
         if names:
             merged.setdefault(d, set()).update(names)
     return merged
