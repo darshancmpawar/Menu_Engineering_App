@@ -81,15 +81,26 @@ def weekday_type(d: dt.date) -> str:
         wd, 'holiday' if wd in ('saturday', 'sunday') else 'normal')
 
 
+def week_number(d: dt.date) -> int:
+    """A Monday-to-Sunday week count that never restarts.
+
+    Equal to the ISO week number all through ISO 2026, so weeks already
+    planned keep their pick, and then 54, 55 … where the ISO number goes back
+    to 1: 28 Dec 2026 (week 53) and 4 Jan 2027 (week 1) are both odd, so an
+    ISO-parity alternation served the same pick two weeks running.
+    """
+    return (d.toordinal() - 1) // 7 - 105658
+
+
 def resolve_alternating_theme(theme: str, d: dt.date) -> str:
     """Resolve a weekly-alternating meta-theme to a concrete theme for date *d*.
 
-    ``chinese_continental`` alternates by ISO-week parity: even week → Chinese,
+    ``chinese_continental`` alternates by week parity: even week → Chinese,
     odd week → Continental. Deterministic (no stored state), so regenerating the
     same week yields the same theme. Any non-alternating theme is returned as-is.
     """
     if theme == 'chinese_continental':
-        return 'chinese' if (d.isocalendar()[1] % 2 == 0) else 'continental'
+        return 'chinese' if (week_number(d) % 2 == 0) else 'continental'
     return theme
 
 

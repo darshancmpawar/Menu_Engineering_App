@@ -67,7 +67,8 @@ def city_excel_path(city=None) -> str:
     slug = city_slug(city)
     if slug:
         candidate = CITY_ITEMS_DIR / f'{slug}.xlsx'
-        if candidate.is_file():
+        # `city` reaches here from request input: `../x` must not leave the folder.
+        if candidate.is_file() and candidate.resolve().parent == CITY_ITEMS_DIR.resolve():
             return str(candidate)
     return DEFAULT_EXCEL_PATH
 

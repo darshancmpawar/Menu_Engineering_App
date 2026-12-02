@@ -35,18 +35,6 @@ from src.ontology.paths import (  # noqa: E402,F401
     city_slug,
 )
 
-# Base/reference ruleset (Bangalore). City-aware loading lives in
-# src.menu_rules.menu_rule_loader (load_for_city + CITY_RULES_DIR); this
-# constant is kept as the single-file default for any non-city caller.
-MENU_RULES_CONFIG_PATH = os.getenv(
-    'MENU_RULES_CONFIG_PATH',
-    str(BASE_DIR / 'customisation/rules/region/bangalore.json')
-)
-
-# CLIENT_RULES_CONFIG_PATH now lives in src.menu_rules.menu_rule_loader so the
-# loader has no import dependency on the api package (it still honours the
-# CLIENT_RULES_CONFIG_PATH env var).
-
 MIN_TIME_LIMIT_SECONDS = 10
 MAX_TIME_LIMIT_SECONDS = 600
 

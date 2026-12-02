@@ -2,11 +2,23 @@
 HTTP client for the Menu Planning Flask API.
 """
 
+import os
 import random
 import time
 from typing import Any, Callable, Dict, List, Optional
 
 import requests
+from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+
+def _tag_session(req):
+    """Name the browser session on every request: all of them reach the API
+    from this one process, so without it the per-person rate limits are one
+    bucket for everybody."""
+    ctx = get_script_run_ctx(suppress_warning=True)
+    if ctx is not None:
+        req.headers['X-Session-Id'] = ctx.session_id
+    return req
 
 
 # HTTP statuses where a one-shot retry is safe and likely to succeed:
@@ -174,20 +186,11 @@ class MenuApiClient:
     def __init__(self, base_url: str = "http://localhost:5000"):
         self.base_url = base_url.rstrip("/")
         self.session = requests.Session()
-
-    def health(self) -> Dict[str, Any]:
-        resp = self.session.get(f"{self.base_url}/api/v1/health", timeout=5)
-        resp.raise_for_status()
-        return resp.json()
-
-    def list_clients(self) -> List[str]:
-        def _do():
-            return self.session.get(
-                f"{self.base_url}/api/v1/clients", timeout=10,
-            )
-        resp = _with_one_retry(_do, retryable=True)
-        data = _parse_response(resp, "Failed to list clients")
-        return data["clients"]
+        self.session.auth = _tag_session
+        # The API refuses writes without it once an operator sets the token.
+        token = os.getenv('API_WRITE_TOKEN', '').strip()
+        if token:
+            self.session.headers['X-API-Key'] = token
 
     def list_clients_with_city(self) -> List[Dict[str, Any]]:
         """Return ``[{'name', 'city'}, …]`` — powers the sidebar's city filter.

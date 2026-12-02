@@ -39,8 +39,8 @@ class SolverContext(TypedDict):
     # (day, colour, slot_id) — keyed by CELL, unlike the others, so
     # `welcome_drink_color` can be scoped to one drink of a pair.
     day_welcome_color_vars: Dict[Tuple[int, str, str], List[cp_model.IntVar]]
-    monday_south_lits: List[cp_model.IntVar]
-    monday_north_lits: List[cp_model.IntVar]
+    monday_south_lits: Dict[int, List[cp_model.IntVar]]     # per mix day
+    monday_north_lits: Dict[int, List[cp_model.IntVar]]
     theme_fallback_bools: List[cp_model.IntVar]
     known_colors: List[str]
     known_welcome_colors: List[str]

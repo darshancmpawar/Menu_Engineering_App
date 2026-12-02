@@ -212,7 +212,8 @@ def check(reply: Dict[str, Any], facts: Dict[str, Any], bans: MonthBans,
     for s in reply.get('swaps') or []:
         if not isinstance(s, dict):
             continue
-        for use in s.get('use') or []:
+        uses = s.get('use')
+        for use in [uses] if isinstance(uses, str) else (uses or []):
             u = _plain(use)
             if not u:
                 continue
@@ -300,6 +301,8 @@ def kitchen_notes(bans: MonthBans, days: List[Dict[str, Any]], pinned: List[Dict
             done = dict(result, source='model', notes=notes,
                         reason='ok' if attempt == 1 else f'ok after {attempt} attempts')
             _cache[key] = json.loads(json.dumps(done))
+            if len(_cache) > llm.MAX_CACHE_ENTRIES:
+                _cache.pop(next(iter(_cache)), None)     # oldest first, like explain_llm's caches
             return done
         logger.info('kitchen notes %s attempt %d rejected: %s', bans.key, attempt, problems)
         contents.append({'role': 'model', 'parts': [{'text': raw}]})

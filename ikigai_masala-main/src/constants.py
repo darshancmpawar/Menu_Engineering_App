@@ -352,11 +352,9 @@ NONVEG_PROTEINS: Set[str] = {
     'duck', 'turkey',
 }
 
-# The only slot a non-veg dish may be served in. `nonveg_main` is the primary
-# one and stays a bare string for the callers that mean exactly it; the SET is
-# what every guard should test, because a non-veg soup is also legitimately
-# non-veg and would otherwise be dropped from its own slot by `_nonveg_mask`.
-NONVEG_SLOT: str = 'nonveg_main'
+# The slots a non-veg dish may be served in. Every guard tests the SET, because
+# a non-veg soup is also legitimately non-veg and would otherwise be dropped
+# from its own slot by `_nonveg_mask`.
 NONVEG_SLOTS: Set[str] = {'nonveg_main', 'nonveg_soup', 'nonveg_sandwich'}
 
 PULAO_SUBCATS: Set[str] = {

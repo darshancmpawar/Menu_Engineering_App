@@ -51,6 +51,10 @@ class TestChecks:
         bad = _with(swaps=GOOD['swaps'] + [{'dish': 'avial', 'use': ['beans']}])
         assert any('red or yellow list' in p for p in _problems(bad))
 
+    def test_a_swap_written_as_one_string_is_still_checked(self):
+        bad = _with(swaps=[{'dish': 'avial', 'use': 'beans'}])
+        assert any('red or yellow list' in p for p in _problems(bad))
+
     def test_a_swap_outside_the_alternatives_is_rejected(self):
         bad = _with(swaps=[{'dish': 'avial', 'use': ['zucchini']}])
         assert any('not in the safe alternatives' in p for p in _problems(bad))

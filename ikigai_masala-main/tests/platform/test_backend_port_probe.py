@@ -54,7 +54,7 @@ class TestHealthCheck:
             status_code = 200
 
             def json(self):
-                return {"status": "something-else"}
+                return {"name": "something-else"}
 
         with patch("ui.backend_probe.requests.get", return_value=FakeResp()):
             assert health_check(5000) is False
@@ -64,7 +64,7 @@ class TestHealthCheck:
             status_code = 200
 
             def json(self):
-                return {"status": "healthy"}
+                return {"name": "Ikigai Masala Menu Planning API"}
 
         with patch("ui.backend_probe.requests.get", return_value=FakeResp()):
             assert health_check(5000) is True

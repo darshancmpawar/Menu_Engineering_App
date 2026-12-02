@@ -422,23 +422,30 @@ class WeekSignatureCooldownMenuRule(BaseMenuRule):
               menu_data: Any, context: Dict[str, Any]) -> None:
         cells = context.get('cells', [])
         recent_sigs = context.get('recent_sigs', set())
+        # A saved week is a past week: compare it with each planned week by
+        # weekday and slot. Matched by date, no cell ever matched a saved week.
+        weeks: Dict[Any, List] = {}
+        for cell in cells:
+            weeks.setdefault(cell.date.isocalendar()[:2], []).append(cell)
 
         for sig in recent_sigs:
-            exp = _parse_signature_to_expected_map(sig)
-            lits = []
-            for cell in cells:
-                want = exp.get((cell.date.isoformat(), _norm_str(cell.slot_id)))
-                if not want:
-                    lits = []
-                    break
-                found = None
-                for var, row in zip(cell.x_vars, cell.cand_rows):
-                    if _norm_str(row.get('item', '')) == want:
-                        found = var
+            exp = {(dt.date.fromisoformat(d).weekday(), s): v
+                   for (d, s), v in _parse_signature_to_expected_map(sig).items()}
+            for week_cells in weeks.values():
+                lits = []
+                for cell in week_cells:
+                    want = exp.get((cell.date.weekday(), _norm_str(cell.slot_id)))
+                    if not want:
+                        lits = []
                         break
-                if found is None:
-                    lits = []
-                    break
-                lits.append(found)
-            if lits and len(lits) >= 2:
-                model.Add(sum(lits) <= len(lits) - 1)
+                    found = None
+                    for var, row in zip(cell.x_vars, cell.cand_rows):
+                        if _norm_str(row.get('item', '')) == want:
+                            found = var
+                            break
+                    if found is None:
+                        lits = []
+                        break
+                    lits.append(found)
+                if lits and len(lits) >= 2:
+                    model.Add(sum(lits) <= len(lits) - 1)

@@ -376,7 +376,6 @@ _SESSION_DEFAULTS = {
     # every display, regenerate and save path below is unchanged — a one-meal
     # client simply has a single entry and never sees the switcher.
     "meal_blocks": {},
-    "active_meal": LUNCH,
     "plan_mode": "single",
     # Launch view (feature F): when on, the sidebar lists launch sites only —
     # otherwise the UI is identical to the normal planner. Defaults off.
@@ -443,7 +442,7 @@ with st.sidebar:
 
     try:
         clients_detail = _cached_list_clients(client)
-    except (ConnectionError, OSError, ValueError):
+    except (ConnectionError, OSError, ValueError, RuntimeError):     # RuntimeError: a non-OK reply
         clients_detail = []
         st.error("Cannot reach API.")
 
@@ -895,7 +894,7 @@ def _render_explain_day(day: dict) -> None:
     theme = day.get("theme")
     if theme:
         st.markdown(f"**{date_label(day['date'])}** &nbsp; · &nbsp; "
-                    f"{str(theme).replace('_', ' ').title()} day",
+                    f"{html.escape(str(theme).replace('_', ' ').title())} day",
                     unsafe_allow_html=True)
     if day.get("prose"):
         st.info(day["prose"])
@@ -943,7 +942,7 @@ def _render_explain_day(day: dict) -> None:
             mark = "●" if slot in counted else "○"
             st.markdown(
                 f"- {mark} `{display_label_for_slot_id(slot)}` &nbsp; "
-                f"**{format_item_for_ui(dish.get('name'))}** &nbsp; "
+                f"**{html.escape(format_item_for_ui(dish.get('name')))}** &nbsp; "
                 f"<span style='opacity:.65'>{html.escape(traits)}</span>",
                 unsafe_allow_html=True)
         st.caption("● counted by the checks below  ·  ○ condiment, drink or "
@@ -1009,12 +1008,12 @@ def _apply_regenerate(api, block_index: int, counter_index: int,
     # Exclude every item already shown for each selected cell this
     # session (plus its current item), so repeated regenerations keep
     # producing something new instead of flipping A->B->A. Keyed per
-    # (counter, date, slot); reset when the pool is exhausted.
+    # (meal, counter, date, slot); reset when the pool is exhausted.
     seen_store = st.session_state.setdefault("regen_seen", {})
     exclude_items = {}
     for d_str, slots in regen_selections.items():
         for s in slots:
-            k = f"{counter_index}|{d_str}|{s}"
+            k = f"{b.get('meal')}|{counter_index}|{d_str}|{s}"
             ex = set(seen_store.get(k, set()))
             cur = plan.get(d_str, {}).get(s, "")
             if cur:
@@ -1040,7 +1039,7 @@ def _apply_regenerate(api, block_index: int, counter_index: int,
             # item (pool exhausted), restart that cell's cycle.
             for d_str, slots in regen_selections.items():
                 for s in slots:
-                    k = f"{counter_index}|{d_str}|{s}"
+                    k = f"{b.get('meal')}|{counter_index}|{d_str}|{s}"
                     prev = set(seen_store.get(k, set()))
                     new_item = new_plan.get(d_str, {}).get(s, "")
                     old_item = plan.get(d_str, {}).get(s, "")
@@ -1332,7 +1331,7 @@ def _apply_pick(api, block_index: int, counter_index: int,
     # So a later Auto regenerate of this cell does not flip back to the dish
     # the planner has just overruled.
     seen = st.session_state.setdefault("regen_seen", {})
-    k = f"{counter_index}|{iso}|{slot_id}"
+    k = f"{b.get('meal')}|{counter_index}|{iso}|{slot_id}"
     seen[k] = set(seen.get(k, set())) | {x for x in (old_raw, new_raw) if x}
 
     if format_item_for_ui(old_raw) != format_item_for_ui(new_raw):
@@ -1978,7 +1977,6 @@ if generate_clicked:
         # egg dishes, with stale Days / Slots / Total items cards to match.
         st.session_state.plan_blocks = []
         st.session_state.meal_blocks = {}
-        st.session_state.active_meal = LUNCH
         st.session_state.plan_source = None
         # Fresh plan → forget which items regenerate has already shown.
         st.session_state.regen_seen = {}
@@ -2010,7 +2008,6 @@ if generate_clicked:
             saved_by_meal = {}
         if saved_by_meal:
             st.session_state.meal_blocks = saved_by_meal
-            st.session_state.active_meal = plan_meals[0]
             st.session_state.plan_blocks = saved_by_meal[plan_meals[0]]
             st.session_state.plan_source = "history"
             replayed = True
@@ -2054,30 +2051,30 @@ if generate_clicked:
                     served_so_far = _merge_exclusions(
                         served_so_far,
                         _exclusions_from(blocks, keep_slots=meal_shared))
-
-            # What the menu on screen was actually planned with, so the
-            # strip can tell "picked" from "applied".
-            st.session_state.region_applied = dict(
-                st.session_state.get("region_pending") or {}
-            ) if regional_on else {}
-            first_meal = plan_meals[0] if plan_meals else LUNCH
-            st.session_state.meal_blocks = by_meal
-            st.session_state.active_meal = first_meal
-            st.session_state.plan_blocks = by_meal.get(first_meal) or []
-            st.session_state.rule_diagnostics = diags
-            st.session_state.diagnostics_summary = summary
-            # The header badge describes the PLAN, so a failure only sets it
-            # when there is no plan at all. On a multi-counter client one
-            # blocked counter is a warning inside its own tab, and hoisting it
-            # to the page header would put a red "Pre-flight blocked" above
-            # tabs that each have a menu.
-            every = [b for bl in by_meal.values() for b in bl]
-            failed = [b for b in every
-                      if b.get("source") in ("error", "preflight_blocked")]
-            st.session_state.plan_source = (
-                failed[0]["source"]
-                if failed and len(failed) == len(every)
-                else "solver")
+                # Inside the spinner: a click while it runs reruns the script
+                # as the spinner closes, and the plan was lost.
+                # What the menu on screen was actually planned with, so the
+                # strip can tell "picked" from "applied".
+                st.session_state.region_applied = dict(
+                    st.session_state.get("region_pending") or {}
+                ) if regional_on else {}
+                first_meal = plan_meals[0] if plan_meals else LUNCH
+                st.session_state.meal_blocks = by_meal
+                st.session_state.plan_blocks = by_meal.get(first_meal) or []
+                st.session_state.rule_diagnostics = diags
+                st.session_state.diagnostics_summary = summary
+                # The header badge describes the PLAN, so a failure only sets it
+                # when there is no plan at all. On a multi-counter client one
+                # blocked counter is a warning inside its own tab, and hoisting it
+                # to the page header would put a red "Pre-flight blocked" above
+                # tabs that each have a menu.
+                every = [b for bl in by_meal.values() for b in bl]
+                failed = [b for b in every
+                          if b.get("source") in ("error", "preflight_blocked")]
+                st.session_state.plan_source = (
+                    failed[0]["source"]
+                    if failed and len(failed) == len(every)
+                    else "solver")
         st.rerun()
 
 # ---------------------------------------------------------------------------

@@ -344,6 +344,15 @@ class TestValidator:
         assert out['bullets']
         assert 'rejected' in out['reason']
 
+    def test_a_reply_with_days_in_the_wrong_shape_falls_back_to_bullets(self, pack, monkeypatch):
+        import api.explain_llm as mod
+        mod.reset_cache_for_tests()
+        monkeypatch.setattr(mod, 'ENABLED', True)
+        monkeypatch.setattr(mod, '_call_model', lambda payload: json.dumps(
+            {'days': {'2026-09-10': 'A light, bright day.'}}))
+        out = mod.explain_plan([pack])['2026-09-10']
+        assert out['prose'] is None and out['bullets']
+
     def test_bad_reply_is_never_cached(self, pack, monkeypatch):
         import api.explain_llm as mod
         mod.reset_cache_for_tests()

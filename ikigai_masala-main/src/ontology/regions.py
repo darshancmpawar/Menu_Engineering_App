@@ -36,39 +36,16 @@ from ..preprocessor.column_mapper import _norm_cell
 REGION_COL = 'state_origin'
 ADMIN_COL = 'admin_type'
 
-#: `admin_type` values that carry an INDIAN state. Kept as its own name
-#: because several callers mean the states specifically.
-STATE_ADMIN_TYPES = frozenset({'state', 'union_territory'})
-
 #: `state_origin` values that are not a cuisine but the ABSENCE of one — the
 #: pan-level buckets a dish lands in when nothing more specific applies. These
 #: are the only origins a regional day may not be built from: "Pan-North India"
 #: is 2,092 Bangalore dishes and 710 Pune ones, which is not a theme, it is
 #: most of the list.
 PAN_ORIGINS = frozenset({'pan-india', 'pan-north india', 'pan-south india'})
+# Any other named cuisine may theme a day, Continental and Indo-Chinese as
+# much as a state, so `admin_type` is deliberately not consulted here.
 
 
-def is_regionable(origin: str) -> bool:
-    """May a regional day be built from this `state_origin`?
-
-    Any named cuisine may: a state, and equally Continental, Indo-Chinese,
-    Mughlai or Italian, because a Continental Friday is the same editorial
-    decision as a Maharashtrian one and the lists carry the dishes for it.
-    Only the pan-level buckets are refused, because they name no cuisine.
-
-    `admin_type` is deliberately NOT consulted. It separates Indian states
-    from foreign cuisines, which is a true distinction and the wrong one here
-    — it put Continental (525 Bangalore dishes) and Indo-Chinese (262) on the
-    same side of the line as "Pan-North India", which is not a cuisine at all.
-
-    DEPTH is not decided here either. A cuisine with two dishes is admitted
-    and then reported as too thin by `Region.is_themeable`, which is what puts
-    it in the picker greyed out WITH ITS COUNT rather than missing — the
-    picker's whole argument is that a region silently absent reads as
-    forgotten.
-    """
-    origin = (origin or '').strip().lower()
-    return bool(origin) and origin not in PAN_ORIGINS
 
 #: Distinct regional dishes a slot needs before it can carry a WEEKLY regional
 #: day. A weekly day comes round about three times inside the 20-day item
@@ -217,7 +194,7 @@ def measure_regions(df) -> Tuple[Region, ...]:
     "Region" here means a named cuisine, not only an Indian state: Continental
     and Indo-Chinese carry hundreds of dishes in the bigger lists and a
     Continental Friday is the same editorial decision as a Maharashtrian one.
-    Only the pan-level buckets are excluded — see `is_regionable`.
+    Only the pan-level buckets (`PAN_ORIGINS`) are excluded.
 
     Returns regions that are too thin to theme as well as ones that are not:
     the picker greys those out *with their counts*, so an operator can see a

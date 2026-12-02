@@ -66,15 +66,14 @@ class ThemeDayMenuRule(BaseMenuRule):
 
     def apply(self, model: cp_model.CpModel, variables: Dict[str, Any],
               menu_data: Any, context: Dict[str, Any]) -> None:
-        day_types = context.get('day_types', [])
-        south_lits = context.get('monday_south_lits', [])
-        north_lits = context.get('monday_north_lits', [])
-
-        if any(dt_ == 'mix' for dt_ in day_types):
-            if south_lits:
-                model.Add(sum(south_lits) >= 1)
-            if north_lits:
-                model.Add(sum(north_lits) >= 1)
+        # {day index: lits} — one south and one north on EACH mix day. One sum
+        # over the horizon let a 10-day plan serve one all-north and one
+        # all-south Monday.
+        for by_day in (context.get('monday_south_lits') or {},
+                       context.get('monday_north_lits') or {}):
+            for lits in by_day.values():
+                if lits:
+                    model.Add(sum(lits) >= 1)
 
     def diagnose(self, ctx: DiagnoseContext) -> List[Diagnostic]:
         """For every mix-themed day, verify the non-exempt slot pools

@@ -794,6 +794,11 @@ def render_customisation_editor(api: MenuApiClient, *, launch_mode: bool = False
             st.rerun()
 
     else:
+        # Delete also erases the client's saved menus; neither can be undone.
+        confirmed = st.checkbox(
+            f"Allow Reset and Delete for {selected_client} (Delete also erases "
+            "its saved menus; neither can be undone)",
+            key=f"editor_confirm_destructive_{selected_client}")
         col_save, col_reset, col_delete = st.columns(3)
         with col_save:
             save_clicked = st.button(
@@ -803,12 +808,12 @@ def render_customisation_editor(api: MenuApiClient, *, launch_mode: bool = False
         with col_reset:
             reset_clicked = st.button(
                 "Reset to Defaults", key="editor_reset_all",
-                use_container_width=True,
+                use_container_width=True, disabled=not confirmed,
             )
         with col_delete:
             delete_clicked = st.button(
                 "Delete Client", key="editor_delete_btn",
-                use_container_width=True,
+                use_container_width=True, disabled=not confirmed,
             )
 
         if save_clicked:

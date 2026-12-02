@@ -27,7 +27,8 @@ def _build_item_color_lookup(df) -> Dict[str, str]:
     legacy entries) round-trip without a color suffix instead of
     crashing.
     """
-    from src.preprocessor.column_mapper import _norm_str, _norm_color
+    from src.preprocessor.column_mapper import _norm_str
+    from src.solver.menu_solver import _color_initial
 
     out: Dict[str, str] = {}
     if df is None or 'item' not in df.columns:
@@ -35,20 +36,9 @@ def _build_item_color_lookup(df) -> Dict[str, str]:
     color_col = 'item_color' if 'item_color' in df.columns else None
     for _, row in df[['item'] + ([color_col] if color_col else [])].iterrows():
         name = _norm_str(row.get('item', ''))
-        if not name:
-            continue
-        if color_col is None:
-            out.setdefault(name, '')
-            continue
-        col = _norm_color(row.get(color_col, 'unknown'))
-        if col == 'unknown' or '_' not in col:
-            out.setdefault(name, '')
-            continue
-        # _norm_color returns shapes like "light_red", "medium_green";
-        # the UI's display logic uses the last token's first letter
-        # (matches src.solver.menu_solver._color_initial).
-        base = col.split('_')[-1]
-        out.setdefault(name, base[:1].upper() if base else '')
+        if name:
+            # The same initial /plan prints, so a reloaded week matches it.
+            out.setdefault(name, _color_initial(row.get(color_col, 'unknown')) if color_col else '')
     return out
 
 

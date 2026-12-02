@@ -45,7 +45,7 @@ from src.menu_rules.selector_history_window_rule import SelectorHistoryWindowRul
 from src.ontology import repository
 from src.preprocessor.pool_builder import _base_slot
 from src.solver.menu_solver import SolverConfig
-from src.solver._helpers import weekday_type_for_config as _weekday_type_cfg
+from src.solver._helpers import week_number, weekday_type_for_config as _weekday_type_cfg
 
 from .constant_items import (
     _canonical_item_name, _exclusive_siblings, _resolve_constant_items,
@@ -198,7 +198,7 @@ def rules_and_skip_for_client(
         siblings = _exclusive_siblings(base)
         for d in dates:
             value = _resolve_client_constant(
-                spec, _weekday_name_fn(d), d.isocalendar()[1])
+                spec, _weekday_name_fn(d), week_number(d))
             if value is None:
                 continue
             # Sibling entries are base-level on purpose: every expansion of
