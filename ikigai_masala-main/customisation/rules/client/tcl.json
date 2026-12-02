@@ -8,8 +8,7 @@
     "disable": [
       "mixedveg_pulao_biryani_weekly",
       "kootu_twice_weekly",
-      "salad_is_not_a_kuzhambu",
-      "nonveg_biryani_weekly"
+      "salad_is_not_a_kuzhambu"
     ],
     "use": [
       {
@@ -195,14 +194,10 @@
         }
       },
       {
-        "_comment": "'no biryani in non veg main to be served'. A ban, so `max: 0` — the counter's biryani is the veg one in its rice slot.",
-        "name": "tcl_no_nonveg_biryani",
-        "type": "selector_frequency",
-        "selector": {
-          "flag": "is_nonveg_biryani"
-        },
-        "base_slot": "nonveg_main",
-        "max": 0
+        "name": "nonveg_biryani_weekly",
+        "max": 0,
+        "max_per_week": null,
+        "_comment": "'no biryani in non veg main to be served'. A ban, so `max: 0` — the counter's biryani is the veg one in its rice slot."
       },
       {
         "_comment": "'no item like baby corn, panner and mushroom will given on sat and sun'. Counted across every slot, because the point is the weekend plate. Baby corn matches on the dish NAME for the reason chennai.json's baby_corn_weekly explains (`key_ingredient = baby_corn` is the de-facto default for a mixed salad). `forbidden_weekdays` degrades rather than fails if a slot's whole pool is premium on that day.",

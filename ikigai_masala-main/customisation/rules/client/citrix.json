@@ -119,19 +119,6 @@
         ]
       },
       {
-        "_comment": "Friday is this counter's biryani day and the client asked for the biryani there. A `mix` day is not narrowed by the theme filter at all, so without this the solver could spend the week's one chicken biryani on a Monday or Wednesday and leave Friday's mandate unsatisfiable (docs/repo_map.md note 9e, the `allowed_day_types` case). Weekly, not per-horizon: the rule's own sentence says 'the week's one chicken biryani', and Friday is forced by the composition, so a 14-day plan forces two and a horizon-wide `max: 1` made the pair unsatisfiable.",
-        "name": "citrix_biryani_only_on_biryani_day",
-        "type": "selector_frequency",
-        "base_slot": "nonveg_main",
-        "selector": {
-          "flag": "is_nonveg_biryani"
-        },
-        "allowed_day_types": [
-          "biryani"
-        ],
-        "max_per_week": 1
-      },
-      {
         "name": "citrix_veg_gravy_north_not_two_days_running",
         "type": "soft_preference",
         "mode": "avoid_consecutive",

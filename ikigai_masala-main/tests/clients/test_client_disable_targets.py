@@ -318,6 +318,15 @@ def _body(rule):
                       sort_keys=True)
 
 
+#: The keys that say HOW MUCH, not WHAT: two rules equal apart from these are
+#: one rule written twice.
+LIMIT_KEYS = frozenset({
+    "max", "min", "exact", "max_per_week", "min_per_week", "daily_max",
+    "daily_min", "non_consecutive", "cooldown_days", "window_days", "priority",
+    "min_days_between", "at_least_once_per_window", "max_share", "min_distinct",
+    "gap_days", "count"})
+
+
 def _same_rule_twice(rules):
     """`a = b` for each rule that (where, rule) pairs hold more than once."""
     seen = {}
@@ -356,6 +365,23 @@ class TestEachRuleIsWrittenOnce:
                 dupes += [f"{fname}: {client} gets {d}" for d in
                           _same_rule_twice((r.get("name"), r) for r in merged)]
         assert sorted(set(dupes)) == [], "\n".join(sorted(set(dupes)))
+
+    def test_no_client_gets_two_rules_on_the_same_dishes(self):
+        """Same type, dishes, slot and days, different limits: say it in one
+        rule. A client that wants a tighter limit than its region overrides the
+        region's rule by name (`max_per_week: null` drops the inherited cap)."""
+        loader = MenuRuleLoader()
+        twice = []
+        for fname, client, blk in _client_entries():
+            city = _city_dicts(_city_of(client) or DEFAULT_CITY)
+            for counter in [None, *(blk.get("counters") or {})]:
+                parsed = loader._parse_client_block(blk, counter)
+                merged = loader._merge_rule_dicts(city, parsed["rules"],
+                                                  parsed["disable"])
+                twice += [f"{fname}: {client} gets {d}" for d in _same_rule_twice(
+                    (r.get("name"), {k: v for k, v in r.items() if k not in LIMIT_KEYS})
+                    for r in merged)]
+        assert sorted(set(twice)) == [], "\n".join(sorted(set(twice)))
 
     def test_the_guard_catches_a_planted_copy(self):
         """Otherwise it passes whether or not it is looking at anything."""

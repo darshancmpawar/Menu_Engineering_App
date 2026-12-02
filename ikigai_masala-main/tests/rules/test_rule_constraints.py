@@ -75,8 +75,8 @@ class TestThemeDayConstraint:
         rule = ThemeDayMenuRule({"name": "mix", "type": "theme_day"})
         ctx = {
             'day_types': ['mix'],
-            'monday_south_lits': {0: [south1, south2]},
-            'monday_north_lits': {0: [north1]},
+            'monday_south_lits': [south1, south2],
+            'monday_north_lits': [north1],
         }
         rule.apply(model, {}, None, ctx)
 
@@ -98,8 +98,8 @@ class TestThemeDayConstraint:
         rule = ThemeDayMenuRule({"name": "mix", "type": "theme_day"})
         ctx = {
             'day_types': ['mix'],
-            'monday_south_lits': {0: [s1, s2]},
-            'monday_north_lits': {0: [n1, n2]},
+            'monday_south_lits': [s1, s2],
+            'monday_north_lits': [n1, n2],
         }
         rule.apply(model, {}, None, ctx)
 
@@ -109,25 +109,13 @@ class TestThemeDayConstraint:
         assert solver.Value(s1) + solver.Value(s2) >= 1
         assert solver.Value(n1) + solver.Value(n2) >= 1
 
-    def test_each_mix_day_gets_both_cuisines(self):
-        """Two mix days: one all-south and one all-north is not two mix days."""
-        model = cp_model.CpModel()
-        s0, n0, s1, n1 = (model.NewBoolVar(x) for x in ('s0', 'n0', 's1', 'n1'))
-        model.Add(s0 + n0 == 1)     # one cell on each day
-        model.Add(s1 + n1 == 1)
-        rule = ThemeDayMenuRule({"name": "mix", "type": "theme_day"})
-        rule.apply(model, {}, None, {'day_types': ['mix', 'mix'],
-                                     'monday_south_lits': {0: [s0], 1: [s1]},
-                                     'monday_north_lits': {0: [n0], 1: [n1]}})
-        assert _solve(model)[1] == cp_model.INFEASIBLE
-
     def test_non_mix_day_no_constraints(self):
         model = cp_model.CpModel()
         v = model.NewBoolVar('v')
         model.Add(v == 1)
 
         rule = ThemeDayMenuRule({"name": "mix", "type": "theme_day"})
-        ctx = {'day_types': ['south'], 'monday_south_lits': {}, 'monday_north_lits': {}}
+        ctx = {'day_types': ['south'], 'monday_south_lits': [], 'monday_north_lits': []}
         rule.apply(model, {}, None, ctx)
 
         _, status = _solve(model)

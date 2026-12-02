@@ -1323,8 +1323,8 @@ class MenuSolver:
         day_rice_color_vars: Dict[Tuple, List] = {}
         day_gravy_color_vars: Dict[Tuple, List] = {}
         day_welcome_color_vars: Dict[Tuple, List] = {}
-        monday_south_lits: Dict[int, List] = {}
-        monday_north_lits: Dict[int, List] = {}
+        monday_south_lits: List = []
+        monday_north_lits: List = []
         theme_fallback_bools: List = []
         optional = self._optional_slot_ids()
 
@@ -1386,9 +1386,9 @@ class MenuSolver:
                 if day_types[di] == 'mix' and base not in EXEMPT_FROM_CUISINE:
                     cf = _norm_str(row.get(self.cfg.cuisine_col, ''))
                     if cf == self.cfg.cuisine_south_value:
-                        monday_south_lits.setdefault(di, []).append(var)
+                        monday_south_lits.append(var)
                     elif cf == self.cfg.cuisine_north_value:
-                        monday_north_lits.setdefault(di, []).append(var)
+                        monday_north_lits.append(var)
 
                 # Locked/forbidden
                 if locked and (cell.date, slot_id) in locked:

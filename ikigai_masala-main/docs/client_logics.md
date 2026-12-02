@@ -732,10 +732,10 @@ falls back to north rather than failing. Together with the alternation the plate
 comes out south / north / south / north / south across the week.
 
 **THURSDAY is unscheduled** — the client named Mon, Tue, Wed and Fri and said
-nothing about it, so Thursday's non-veg dish is left to the solver. One guard is
-added: `citrix_biryani_only_on_biryani_day`, because a `mix` day is not narrowed
-by the theme filter at all, so without it the solver could spend the week's one
-chicken biryani on Thursday and leave Friday's mandate unsatisfiable.
+nothing about it, so Thursday's non-veg dish is left to the solver. Bangalore's
+`nonveg_biryani_one_per_day` (biryani only on a biryani day) and
+`nonveg_biryani_once_per_week` keep the week's one chicken biryani for Friday:
+a `mix` day is not narrowed by the theme filter at all.
 
 `buttermilk_twice_weekly` is **disabled** for this client. The city rule puts
 buttermilk on exactly two non-consecutive welcome-drink days, which is the
