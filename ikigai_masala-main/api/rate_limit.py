@@ -142,6 +142,11 @@ def _principal_key() -> str:
     email = api_user.get("email")
     if email:
         return f"user:{email}"
+    # The Streamlit UI names its browser session; every request it sends comes
+    # from 127.0.0.1 (the API listens on loopback only), so the IP is everybody.
+    session = request.headers.get("X-Session-Id", "").strip()
+    if session:
+        return f"session:{session[:64]}"
     # Pre-auth or public routes: fall back to IP so a lost decorator
     # still throttles anonymous hammering.
     return f"ip:{request.remote_addr or 'unknown'}"

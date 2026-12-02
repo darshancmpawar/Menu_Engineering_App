@@ -1,0 +1,97 @@
+{
+  "Tekion": {
+    "disable": [
+      "deep_fried_coupling"
+    ],
+    "use": [
+      {
+        "ref": "nonveg_on_weekdays",
+        "as": "tekion_nonveg_mwf"
+      },
+      {
+        "ref": "bread_chapati_only",
+        "as": "tekion_bread_chapati_only"
+      },
+      {
+        "ref": "indian_veg_dry_on_chinese_day",
+        "as": "theme_cuisine_filter"
+      },
+      {
+        "ref": "protein_source_daily",
+        "as": "tekion_protein_source_daily"
+      },
+      {
+        "ref": "protein_outside_dal_three_days",
+        "as": "tekion_protein_outside_dal"
+      },
+      {
+        "ref": "protein_outside_dal_other_days",
+        "as": "tekion_protein_outside_dal_all_days"
+      },
+      {
+        "ref": "no_mushroom",
+        "as": "tekion_no_mushroom"
+      },
+      {
+        "ref": "liquid_rice_once_a_week",
+        "as": "tekion_liquid_rice_once",
+        "_comment": "Exactly one liquid rice per CALENDAR week. Was `item_frequency`, whose min_per_week/max_per_week summed over the whole horizon despite their names — so on a 25-day plan this allowed one liquid rice in five weeks while the Thursday khichdi composition forced one every week. `selector_frequency` buckets by ISO week."
+      },
+      {
+        "ref": "tekion_nonveg_by_weekday",
+        "as": "tekion_nonveg_by_weekday",
+        "_comment": "Non-veg gravy Monday and Wednesday, chicken biryani Friday - Friday is this counter's biryani day (client confirmed, and both sample weeks serve a veg biryani there too). Tuesday and Thursday are blank via tekion_nonveg_mwf. Mon/Wed exclude is_egg_dish because two egg dishes are mis-flagged is_south_chicken_gravy in the ontology."
+      },
+      {
+        "ref": "paneer_gravy_on_wednesday",
+        "as": "tekion_paneer_gravy_wednesday",
+        "_comment": "'Paneer Gravy every wednesday.' Written '(Lunch & Dinner)'; dinner is out of scope, so this is the whole rule. Both sample weeks serve paneer then."
+      },
+      {
+        "ref": "khichdi_on_thursday",
+        "as": "tekion_khichdi_thursday",
+        "_comment": "'Khichdi every Thursday.' There is no is_khichdi flag; every khichdi in the ontology carries is_liquid_rice, and tekion_liquid_rice_once already caps liquid rice at one a week, so pinning Thursday lands that one there. Both sample weeks serve a khichdi on Thursday."
+      }
+    ],
+    "rules": [
+      {
+        "_comment": "'Chinese Rice & Chinese gravy to be served on Tuesday.' Both sample weeks honour it (Chilli Garlic Fried Rice, Herbed Fried Rice).",
+        "name": "tekion_chinese_rice_tuesday",
+        "type": "slot_composition",
+        "base_slot": "rice",
+        "min_slot_count": 1,
+        "components_by_weekday": {
+          "tue": [
+            {
+              "selector": {
+                "any_flag": [
+                  "is_chinese_fried_rice",
+                  "is_chinese_carb"
+                ]
+              },
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "_comment": "The veg-gravy half of the same Tuesday rule.",
+        "name": "tekion_chinese_gravy_tuesday",
+        "type": "slot_composition",
+        "base_slot": "veg_gravy",
+        "min_slot_count": 1,
+        "components_by_weekday": {
+          "tue": [
+            {
+              "selector": {
+                "flag": "is_chinese_veg_gravy"
+              },
+              "count": 1
+            }
+          ]
+        }
+      }
+    ],
+    "constant_items": {}
+  }
+}

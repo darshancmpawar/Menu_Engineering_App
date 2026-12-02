@@ -176,7 +176,7 @@ class TestSambarRepeatsInNCROnly:
     for its rasam.
     """
 
-    RULES = pathlib.Path(__file__).resolve().parents[2] / 'data' / 'configs' / 'city_rules'
+    RULES = pathlib.Path(__file__).resolve().parents[2] / 'customisation' / 'rules' / 'region'
 
     def _repeatable(self, city):
         blob = json.loads((self.RULES / f'{city}.json').read_text())

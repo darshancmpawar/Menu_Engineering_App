@@ -403,9 +403,9 @@ class TestCitrix:
     def test_the_biryani_is_not_spent_before_the_biryani_day(
             self, api, blr_df):
         """A `mix` day is not narrowed by the theme filter at all, so without
-        `citrix_biryani_only_on_biryani_day` the solver could serve the week's
-        one chicken biryani on a Monday and leave Friday's mandate
-        unsatisfiable."""
+        Bangalore's `nonveg_biryani_one_per_day` (biryani days only) the solver
+        could serve the week's one chicken biryani on a Monday and leave
+        Friday's mandate unsatisfiable."""
         sol = _plan(api, 'Citrix')
         nv = _by_day(sol, 'nonveg_main')
         for day in ('mon', 'tue', 'wed', 'thu'):

@@ -1,7 +1,7 @@
 """Welcome-drink buttermilk rule.
 
-Force the welcome-drink slot to be buttermilk on exactly ``count`` days of the
-horizon (default 2). The solver chooses *which* days; when ``non_consecutive``
+Force the welcome-drink slot to be buttermilk on exactly ``count`` days of each
+calendar week (default 2). The solver chooses *which* days; when ``non_consecutive``
 is set (default) the chosen days may not be adjacent.
 
 Buttermilk items are identified by the ``is_buttermilk`` flag on the ontology
@@ -75,22 +75,24 @@ class WelcomeDrinkButtermilkRule(BaseMenuRule):
         # adjacent. Capping the target here keeps the model FEASIBLE when the
         # active pool has few or zero buttermilk items — e.g. a common-only
         # client, since buttermilk lives in client pools, not the common set.
-        avail_days = [di for di, _, has in bm_by_day if has]
-        if self.non_consecutive:
-            max_place, last = 0, -10
-            for di in avail_days:  # bm_by_day is in ascending day order
-                if di - last >= 2:
-                    max_place += 1
-                    last = di
-        else:
-            max_place = len(avail_days)
-
-        target = min(self.count, max_place)
-        if target <= 0:
-            return  # no (or no non-adjacent) buttermilk days available — skip
-
-        bvars = [b for _, b, _ in bm_by_day]
-        model.Add(sum(bvars) == target)
+        # Counted per calendar week ("twice weekly"): over the whole horizon a
+        # 14-day plan got two buttermilk days in all.
+        by_week: Dict[Any, List] = {}
+        for entry in bm_by_day:
+            by_week.setdefault(dates[entry[0]].isocalendar()[:2], []).append(entry)
+        for week in by_week.values():
+            avail_days = [di for di, _, has in week if has]
+            if self.non_consecutive:
+                max_place, last = 0, -10
+                for di in avail_days:  # bm_by_day is in ascending day order
+                    if di - last >= 2:
+                        max_place += 1
+                        last = di
+            else:
+                max_place = len(avail_days)
+            target = min(self.count, max_place)
+            if target > 0:     # none placeable this week: skip, never infeasible
+                model.Add(sum(b for _, b, _ in week) == target)
 
         if self.non_consecutive:
             for (da, ba, _), (db, bb, _) in zip(bm_by_day, bm_by_day[1:]):

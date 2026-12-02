@@ -87,3 +87,27 @@ class TestRowMatches:
         assert r._row_matches(pd.Series({'is_legume': 1, 'is_salad': 0}))
         assert not r._row_matches(pd.Series({'is_legume': 1, 'is_salad': 1}))  # excluded
         assert not r._row_matches(pd.Series({'is_legume': 0, 'is_salad': 0}))
+
+
+def test_once_a_day_across_services_skips_a_day_lunch_already_had_it():
+    """Owner, 1 Dec: "the day lunch has aloo we don't have aloo in dinner".
+    Dinner drops the family only on the day lunch served it, looked up in its
+    own pools; other days and other families keep their candidates."""
+    import datetime as dt
+    import types
+    rule = SelectorFrequencyRule({
+        'name': 'aloo', 'type': 'selector_frequency', 'base_slot': ['veg_dry', 'veg_gravy'],
+        'selector': {'any_of': [{'key_ingredient': 'potato'}, {'name_contains': ['aloo']}]},
+        'max_per_week': 1, 'once_a_day_across_services': True})
+    pools = {'veg_gravy': pd.DataFrame({'item': ['dum_aloo', 'veg_kurma'],
+                                        'key_ingredient': ['potato', 'mixed_veg']}),
+             'veg_dry': pd.DataFrame({'item': ['aloo_gobi', 'bhindi_fry'],
+                                      'key_ingredient': ['cauliflower', 'okra']})}
+    mon, tue = dt.date(2026, 12, 7), dt.date(2026, 12, 8)
+    ctx = {'pools': pools, 'cfg': types.SimpleNamespace(
+        excluded_today={mon: {'dum_aloo', 'dal_tadka'}, tue: {'veg_kurma'}})}
+    kept = lambda d, slot: list(rule.pre_filter_pool(pools[slot], d, slot, 'mix', ctx)['item'])
+    assert kept(mon, 'veg_dry') == ['bhindi_fry']           # lunch had dum aloo on Monday
+    assert kept(tue, 'veg_dry') == ['aloo_gobi', 'bhindi_fry']
+    assert list(rule.pre_filter_pool(pools['veg_dry'], mon, 'rice', 'mix', ctx)['item']) == [
+        'aloo_gobi', 'bhindi_fry']                          # out of the rule's slots

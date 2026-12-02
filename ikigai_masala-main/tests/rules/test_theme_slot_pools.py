@@ -47,7 +47,7 @@ from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule
 from src.menu_rules.theme_rules import ThemeSlotFilterRule
 
 CITY_RULES = (pathlib.Path(__file__).resolve().parents[2]
-              / 'data' / 'configs' / 'city_rules')
+              / 'customisation' / 'rules' / 'region')
 
 
 class _Cfg:

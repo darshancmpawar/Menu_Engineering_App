@@ -169,6 +169,7 @@ def week_items_in_history(client_name: str, week_dates: List[dt.date]) -> Dict[s
             .execute())
     long_df = HistoryManager.explode_history_rows(resp.data)
     out: Dict[str, dt.date] = {}
+    wanted = set(week_dates)
     if long_df is None or not len(long_df):
         return out
     for row in long_df.to_dict('records'):
@@ -180,6 +181,8 @@ def week_items_in_history(client_name: str, week_dates: List[dt.date]) -> Dict[s
         try:
             served = dt.date.fromisoformat(str(row.get('service_date'))[:10])
         except (TypeError, ValueError):
+            continue
+        if served not in wanted:     # the min..max range spans the plan's own days
             continue
         out.setdefault(name, served)
     return out
@@ -363,7 +366,9 @@ def _cooldown_violation(inputs, d: dt.date, item: str) -> Optional[Dict[str, Any
                    f'every {window} days.')
         details = {'window_days': window}
     else:
-        last = d - dt.timedelta(days=int(days_ago))
+        # recency_by_item counts back from the plan's start, not from *d*.
+        last = inputs.start_date - dt.timedelta(days=int(days_ago))
+        days_ago = (d - last).days
         message = (f'Served {int(days_ago)} days ago '
                    f'({_day_label(last)}). '
                    f"This client's window is {window} days.")

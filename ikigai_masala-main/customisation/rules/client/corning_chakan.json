@@ -10,7 +10,13 @@
       "soup",
       "bread"
     ],
-    "use": [],
+    "use": [
+      {
+        "ref": "black_dal_at_most_once_a_week",
+        "as": "corning_chakan_black_dal_weekly",
+        "_comment": "'All black dal preparations combined should be served maximum once a week.' Pune's three black dals (dal makhani, dhaba dal, maa ki dal) are one family for this purpose, which is what 'combined' means — a single rule over the flag, not one per dish."
+      }
+    ],
     "rules": [
       {
         "_comment": "'Soup should be served on Tuesday, Thursday, Saturday and Sunday.' The station stands down on the other three days, which is the half of the alternation that puts soup opposite the sweet.",
@@ -51,16 +57,6 @@
           ]
         },
         "max": 0
-      },
-      {
-        "_comment": "'All black dal preparations combined should be served maximum once a week.' Pune's three black dals (dal makhani, dhaba dal, maa ki dal) are one family for this purpose, which is what 'combined' means — a single rule over the flag, not one per dish.",
-        "name": "corning_chakan_black_dal_weekly",
-        "type": "selector_frequency",
-        "base_slot": "dal",
-        "selector": {
-          "flag": "is_black_dal"
-        },
-        "max_per_week": 1
       },
       {
         "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is.",
@@ -406,6 +402,53 @@
             }
           ]
         }
+      },
+      {
+        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name.",
+        "name": "corning_chakan_aloo_once_a_week",
+        "type": "selector_frequency",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ],
+        "selector": {
+          "any_of": [
+            {
+              "key_ingredient": "potato"
+            },
+            {
+              "name_contains": [
+                "aloo",
+                "batata",
+                "potato"
+              ]
+            }
+          ]
+        },
+        "min_per_week": 1,
+        "max_per_week": 1,
+        "once_a_day_across_services": true
+      },
+      {
+        "_comment": "Owner, 1 Dec: try to avoid the same key ingredient through the week, across veg dry and veg gravy. Soft: each repeat in a week costs, it never fails a plan.",
+        "name": "corning_chakan_key_ingredient_once_a_week",
+        "type": "soft_preference",
+        "mode": "avoid_attribute_repeat",
+        "group_by": "key_ingredient",
+        "scope": "week",
+        "priority": "medium",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ]
       },
       {
         "_comment": "Owner, 23 Nov ('Breakfast menu bank - Corning Chakan'): each breakfast combo is a main on the Breakfast Main row and its sides on the Accompaniments row (x3), exactly as the sheet pairs them; a blank cell where the combo has fewer sides. The sheet's plain 'chutney' is either breakfast chutney. A main is served at most once a week (unique_items), so no main repeats in a week.",

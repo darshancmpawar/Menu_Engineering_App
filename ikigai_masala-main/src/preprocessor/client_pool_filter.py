@@ -69,22 +69,6 @@ def item_is_eligible(item_pools: Set[str], active_pools: Set[str]) -> bool:
     return bool(item_pools & active_pools)
 
 
-def add_client_pool_column(
-    df: pd.DataFrame, client_col: str = "client", out_col: str = "client_pool_set",
-) -> pd.DataFrame:
-    """Parse the client memberships once into a set-valued column.
-
-    Returns the same DataFrame (mutated in place and returned) with ``out_col``
-    added. If ``client_col`` is absent, every item is treated as ``common`` so
-    the ontology still works when the column is missing.
-    """
-    if client_col in df.columns:
-        df[out_col] = df[client_col].apply(parse_client_pools)
-    else:
-        df[out_col] = [{COMMON_POOL} for _ in range(len(df))]
-    return df
-
-
 def filter_eligible(
     df: pd.DataFrame,
     active_pools: Set[str],
@@ -100,9 +84,7 @@ def filter_eligible(
     row membership.
     """
     pool_sets = (
-        df["client_pool_set"]
-        if "client_pool_set" in df.columns
-        else df[client_col].apply(parse_client_pools)
+        df[client_col].apply(parse_client_pools)
         if client_col in df.columns
         else pd.Series([{COMMON_POOL}] * len(df), index=df.index)
     )

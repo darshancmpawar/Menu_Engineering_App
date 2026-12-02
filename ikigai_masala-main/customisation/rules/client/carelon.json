@@ -5,9 +5,16 @@
       "maida_bread_weekly"
     ],
     "_disable_why": "Carelon serves a maida bread EVERY day and says so twice over: 'other will be a flavour roti or parata', and a grid whose second bread is a paratha or roomali roti on all fourteen sampled days. The city cap `maida_bread_weekly` (`is_maida_bread`, max 1/week) is the opposite rule, and the two are not merely in tension — together they are arithmetically unsatisfiable from week 2 on. Measured: with week 1 saved, the composition's 15 surviving flavoured breads are 12 maida and 3 free (`beetroot_chapati`, `methi_chapati`, `palak_chapati`), so one maida plus three free is FOUR legal breads for FIVE days and the counter comes back INFEASIBLE naming no rule. Week 1 solves only because it gets first pick of the non-maida ones. Bisected against every other bread rule: dropping this one alone fixes it, and dropping the composition, the item cooldown or unique_items does too — which is what a cap fighting a daily mandate over a shared pool looks like. The client's own printed menu is the tie-breaker, so the cap goes for this client and no other. NB `is_oil_based_bread` is 0 on all twelve of those parathas, which cannot be right for a laccha or malabar paratha; that is a dataset flag gap, recorded in docs/pending_config_changes.md, and it means `oil_based_bread_weekly` is inert here rather than a second cap.",
+    "use": [
+      {
+        "ref": "curd_side_is_a_raita",
+        "as": "carelon_curd_side_raita_only",
+        "_comment": "'only different types of raita will be served.' A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20). `is_raita` covers 34 of NCR's 38 curd sides; the two plain curds are what it excludes. Both sample weeks print a different raita on every one of the seven days, which the item cooldown already guarantees."
+      }
+    ],
     "rules": [
       {
-        "_comment": "'2 indian breads. One will be tawa roti staple and other will be a flavour roti or parata.' The pin takes the first cell; this holds the second to a bread that is not a plain chapatti. The sub-category list is DELIBERATELY the wide reading of 'flavour roti or parata' \u2014 22 of NCR's 60 breads, the parathas and every flavoured chapatti, and not just the eight rows filed `flavoured_paratha`. Measured, not stylistic: the narrow five sub-categories carry only BROWN and GREEN dishes, and forcing one of those beside a brown tawa roti every day left the colour-variety rule leaning on healthy_rice, whose nine dishes could not supply enough distinct colours over Carelon's seven-day week \u2014 the plan came back INFEASIBLE blaming healthy_rice, which is the slot that ran out rather than the rule that caused it. The wide list adds orange and red and the counter solves. `poori_/_bhatura` is still out: a poori is neither a roti nor a paratha. Gated at `min_slot_count: 2` so it stands down rather than fighting the pin if the counter is ever cut to one bread.",
+        "_comment": "'2 indian breads. One will be tawa roti staple and other will be a flavour roti or parata.' The pin takes the first cell; this holds the second to a bread that is not a plain chapatti. The sub-category list is DELIBERATELY the wide reading of 'flavour roti or parata' — 22 of NCR's 60 breads, the parathas and every flavoured chapatti, and not just the eight rows filed `flavoured_paratha`. Measured, not stylistic: the narrow five sub-categories carry only BROWN and GREEN dishes, and forcing one of those beside a brown tawa roti every day left the colour-variety rule leaning on healthy_rice, whose nine dishes could not supply enough distinct colours over Carelon's seven-day week — the plan came back INFEASIBLE blaming healthy_rice, which is the slot that ran out rather than the rule that caused it. The wide list adds orange and red and the counter solves. `poori_/_bhatura` is still out: a poori is neither a roti nor a paratha. Gated at `min_slot_count: 2` so it stands down rather than fighting the pin if the counter is ever cut to one bread.",
         "name": "carelon_second_bread_is_flavoured",
         "type": "slot_composition",
         "base_slot": "bread",
@@ -50,7 +57,7 @@
         ]
       },
       {
-        "_comment": "'weekly twice panner gravy not on consecutive days'. Both halves in one rule: `exact: 2` is the count, `non_consecutive` is the gap. Week 1 of the sample runs Shahi Paneer Monday and Matar Paneer Thursday; week 2 Matar Paneer Monday and Palak Paneer Thursday \u2014 twice, never adjacent.",
+        "_comment": "'weekly twice panner gravy not on consecutive days'. Both halves in one rule: `exact: 2` is the count, `non_consecutive` is the gap. Week 1 of the sample runs Shahi Paneer Monday and Matar Paneer Thursday; week 2 Matar Paneer Monday and Palak Paneer Thursday — twice, never adjacent.",
         "name": "carelon_paneer_gravy_2x_non_consecutive",
         "type": "selector_frequency",
         "base_slot": "veg_gravy",
@@ -61,7 +68,7 @@
         "non_consecutive": true
       },
       {
-        "_comment": "'1 kofta in a week'. Selected by NAME because a kofta is a preparation rather than an ingredient \u2014 NCR's 22 koftas are malai, lauki, veg and paneer, spread across three sub-categories, and no flag marks them. Week 1's Friday is Malai Kofta and week 2's Friday is Kofta Curry.",
+        "_comment": "'1 kofta in a week'. Selected by NAME because a kofta is a preparation rather than an ingredient — NCR's 22 koftas are malai, lauki, veg and paneer, spread across three sub-categories, and no flag marks them. Week 1's Friday is Malai Kofta and week 2's Friday is Kofta Curry.",
         "name": "carelon_kofta_1x",
         "type": "selector_frequency",
         "base_slot": "veg_gravy",
@@ -96,7 +103,7 @@
         "max": 1
       },
       {
-        "_comment": "'white rice at 2 time max 3 time a week. No more then 2 consective days will have white rice' + 'when white rice is served we will not serve flavour rice and vice verse'. A weekday split, as Sinch NCR's is: the flavoured rice slot stands down on the white-rice days and nowhere else, so exactly one carb is served every day. MON/THU/SAT IS A CHOICE \u2014 the client fixed the counts and the no-more-than-two-in-a-row, not the days; these three are week 1 of their own sample (Steamed Rice on Monday, Thursday and Saturday) and satisfy the run limit by never being adjacent at all. Move both rules together to change it.",
+        "_comment": "'white rice at 2 time max 3 time a week. No more then 2 consective days will have white rice' + 'when white rice is served we will not serve flavour rice and vice verse'. A weekday split, as Sinch NCR's is: the flavoured rice slot stands down on the white-rice days and nowhere else, so exactly one carb is served every day. MON/THU/SAT IS A CHOICE — the client fixed the counts and the no-more-than-two-in-a-row, not the days; these three are week 1 of their own sample (Steamed Rice on Monday, Thursday and Saturday) and satisfy the run limit by never being adjacent at all. Move both rules together to change it.",
         "name": "carelon_flavour_rice_off_white_rice_days",
         "type": "slot_day_restriction",
         "base_slot": "rice",
@@ -117,25 +124,10 @@
           "thu",
           "sat"
         ]
-      },
-      {
-        "_comment": "'only different types of raita will be served.' A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20). `is_raita` covers 34 of NCR's 38 curd sides; the two plain curds are what it excludes. Both sample weeks print a different raita on every one of the seven days, which the item cooldown already guarantees.",
-        "name": "carelon_curd_side_raita_only",
-        "type": "slot_composition",
-        "base_slot": "curd_side",
-        "min_slot_count": 1,
-        "components": [
-          {
-            "selector": {
-              "flag": "is_raita"
-            },
-            "count": 1
-          }
-        ]
       }
     ],
     "constant_items": {
-      "_comment": "The staple half of 'One will be tawa roti staple'. Indexed so the SECOND bread cell still solves \u2014 a bare `bread` pin would take the whole family and leave no cell for the flavoured bread.",
+      "_comment": "The staple half of 'One will be tawa roti staple'. Indexed so the SECOND bread cell still solves — a bare `bread` pin would take the whole family and leave no cell for the flavoured bread.",
       "bread__1": "tawa roti"
     }
   }

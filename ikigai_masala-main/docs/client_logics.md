@@ -13,13 +13,13 @@ concrete things: a rule that does not exist yet, a rule that exists but is not
 wired to this client, or missing ontology data.
 
 **Scope:** Bangalore only. Every client here draws from
-`data/raw/city_items/bangalore.xlsx` under `data/configs/city_rules/bangalore.json`.
+`data/raw/city_items/bangalore.xlsx` under `customisation/rules/region/bangalore.json`.
 Pune is a separate item list and a separate ruleset —
 see [`pune_rulebook.md`](pune_rulebook.md) for the city rules and
 [`pune_client_logic.md`](pune_client_logic.md) for its clients.
 
 **Status is a first-pass reading of the config, not a verified outcome.** A row
-marked DONE means a matching rule exists in `customisation/client rules/<slug>.json` (or
+marked DONE means a matching rule exists in `customisation/rules/client/<slug>.json` (or
 the city baseline covers it) — it does not yet mean a generated menu was checked
 against it. Confirm against a real week per client, then promote the row.
 
@@ -732,10 +732,10 @@ falls back to north rather than failing. Together with the alternation the plate
 comes out south / north / south / north / south across the week.
 
 **THURSDAY is unscheduled** — the client named Mon, Tue, Wed and Fri and said
-nothing about it, so Thursday's non-veg dish is left to the solver. One guard is
-added: `citrix_biryani_only_on_biryani_day`, because a `mix` day is not narrowed
-by the theme filter at all, so without it the solver could spend the week's one
-chicken biryani on Thursday and leave Friday's mandate unsatisfiable.
+nothing about it, so Thursday's non-veg dish is left to the solver. Bangalore's
+`nonveg_biryani_one_per_day` (biryani only on a biryani day) and
+`nonveg_biryani_once_per_week` keep the week's one chicken biryani for Friday:
+a `mix` day is not narrowed by the theme filter at all.
 
 `buttermilk_twice_weekly` is **disabled** for this client. The city rule puts
 buttermilk on exactly two non-consecutive welcome-drink days, which is the
@@ -923,7 +923,7 @@ Entry exists but is empty.
 ### Rippling
 One counter, lunch and dinner sessions. Source: the client's requirement sheet
 (T1–T5, November 2026) and the earlier chat asks. File:
-`customisation/client rules/rippling.json`. Live row (16 Nov): themes Mon/Tue mix,
+`customisation/rules/client/rippling.json`. Live row (16 Nov): themes Mon/Tue mix,
 Wed biryani, Thu chinese, Fri north.
 
 | Requirement | Status | Mechanism |

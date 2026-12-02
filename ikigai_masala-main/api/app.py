@@ -1316,8 +1316,8 @@ def saved_plan():
         )
 
         # Enrich with color suffix so the UI's renderer matches /plan — from the
-        # client's own city list, so a Pune dish is matched against Pune items.
-        df, _pools = _get_menu_data(city)
+        # client's own city list, every session's rows (a breakfast week too).
+        df = ontology_repository.all_rows(city)
         enriched = _enrich_history_plan(raw_saved, df)
 
         formatter = SolutionFormatter(
@@ -2424,11 +2424,13 @@ def seasonal_bans():
         inputs = _prepare_solver_inputs(data, client_cfg=client_cfg)
         df = inputs.df
         matcher = default_matcher()
+        # The UI sends every service's dishes, so look them up in every session's rows.
+        rows = ontology_repository.all_rows(inputs.city)
         ki_of = ({str(i).strip().lower(): str(k).strip().lower()
-                  for i, k in zip(df['item'], df['key_ingredient'])}
-                 if 'key_ingredient' in df.columns else {})
-        leafy_of = ({str(i).strip().lower(): v for i, v in zip(df['item'], df['is_leafy_based_dish'])}
-                    if 'is_leafy_based_dish' in df.columns else {})
+                  for i, k in zip(rows['item'], rows['key_ingredient'])}
+                 if 'key_ingredient' in rows.columns else {})
+        leafy_of = ({str(i).strip().lower(): v for i, v in zip(rows['item'], rows['is_leafy_based_dish'])}
+                    if 'is_leafy_based_dish' in rows.columns else {})
         dishes_by_date = data.get('dishes_by_date') or {}
         forced = getattr(inputs.cfg, 'forced_items', None) or {}
         stamped = getattr(inputs.cfg, 'client_constant_items', None) or {}
@@ -2514,7 +2516,7 @@ def health():
 @app.route('/')
 def root():
     return jsonify({
-        'name': 'Ikigai Masala Menu Planning API',
+        'name': 'Ikigai Masala Menu Planning API',     # ui/backend_probe.API_NAME matches on it
         'version': APP_VERSION,
         'docs': '/api/v1/clients',
     })

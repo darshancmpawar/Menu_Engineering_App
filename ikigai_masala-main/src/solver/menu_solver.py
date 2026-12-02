@@ -20,6 +20,7 @@ import pandas as pd
 from ortools.sat.python import cp_model
 
 from ._helpers import (
+    week_number,
     weekday_type_for_config as _weekday_type_cfg,
     cell_is_skipped as _cell_is_skipped,
     planned_dates as _planned_dates,
@@ -173,7 +174,7 @@ def pinned_cells_for_horizon(
                 if (d, slot) in forced:
                     continue
                 if _resolve_client_constant(
-                        spec, weekday, d.isocalendar()[1]) is not None:
+                        spec, weekday, week_number(d)) is not None:
                     pinned.add((d, slot))
     return pinned
 
@@ -771,8 +772,13 @@ class MenuSolver:
             # the fix is a longer `time_limit`. Measured on the 25-day rolling
             # sweep — four of seven "failures" replanned fine on a quiet
             # machine, having been timeouts reported as impossibilities.
-            timed_out = 'TIME LIMIT' in str(state['last_err'] or '')
+            last = str(state['last_err'] or '')
+            timed_out = 'TIME LIMIT' in last
             head = TIMEOUT_MESSAGE if timed_out else INFEASIBLE_MESSAGE
+            if last and not timed_out and '(INFEASIBLE)' not in last:
+                # An empty pool or an invalid model is not a rule conflict: name it.
+                logger.error('solve failed: %s', last, exc_info=state['last_err'])
+                head += f' Cause: {last}'
             # `detail` — the tightest slots — belongs on BOTH paths: it is the
             # actionable half either way.
             raise RuntimeError(head + detail) from state['last_err']
@@ -1497,7 +1503,13 @@ class MenuSolver:
                     r_lits = day_rice_color_vars.get((di, col), [])
                     g_lits = day_gravy_color_vars.get((di, col), [])
                     if r_lits and g_lits:
-                        model.Add(sum(r_lits) + sum(g_lits) <= 1)
+                        # A rice of this colour means no gravy of it. Summing the
+                        # lits also barred two same-colour gravies (or rices).
+                        r_any = model.NewBoolVar(f'rice_color_{di}_{col}')
+                        g_any = model.NewBoolVar(f'gravy_color_{di}_{col}')
+                        _link_any(model, r_lits, r_any)
+                        _link_any(model, g_lits, g_any)
+                        model.Add(r_any + g_any <= 1)
 
     # ----- Objective -----
 
@@ -1626,7 +1638,7 @@ class MenuSolver:
                     if (d, slot) in forced:
                         continue
                     value = _resolve_client_constant(
-                        spec, weekday, d.isocalendar()[1])
+                        spec, weekday, week_number(d))
                     if value is not None:
                         day_out[slot] = value
             week_plan[d] = day_out

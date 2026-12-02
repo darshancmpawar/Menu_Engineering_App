@@ -83,6 +83,34 @@ class TestHistoryManager:
         result = hm.ricebread_ban_by_date(dates, ricebread_items={'rice roti'}, gap_days=10)
         assert result[dates[0]] is False
 
+    def test_ricebread_ban_reads_a_numbered_bread_slot(self):
+        """A counter with two breads saves `bread__1`, `bread__2`."""
+        df = _make_long_df()
+        df.loc[df['slot'] == 'bread', 'slot'] = 'bread__1'
+        hm = HistoryManager().load_from_dataframes(df)
+        dates = [dt.date(2026, 3, 10)]
+        assert hm.ricebread_ban_by_date(dates, {'rice roti'}, gap_days=10)[dates[0]] is True
+
+    def test_a_replan_s_own_saved_rows_ban_nothing(self):
+        """Re-planning 2-3 Mar: the saved 2 Mar lemon rice is being replaced,
+        so it must not ban lemon rice on 3 Mar."""
+        hm = HistoryManager().load_from_dataframes(_make_long_df())
+        dates = [dt.date(2026, 3, 2), dt.date(2026, 3, 3)]
+        past = hm.without_replaced(dates)
+        assert past.selector_banned_by_date(dates, {'lemon rice'}, 5)[dates[1]] == set()
+        assert hm.selector_banned_by_date(dates, {'lemon rice'}, 5)[dates[1]] == {'lemon rice'}
+
+    def test_a_missing_region_column_is_not_a_missing_meal_column(self):
+        """Read as `meal`, the lunch fallback deleted that date's dinner."""
+        from src.history.history_manager import _missing_meal_column
+
+        class PostgrestError(Exception):
+            code = 'PGRST204'
+        assert not _missing_meal_column(PostgrestError(
+            "Could not find the 'region' column of 'menu_history' in the schema cache"))
+        assert _missing_meal_column(PostgrestError(
+            "Could not find the 'meal' column of 'menu_history' in the schema cache"))
+
     def test_compute_week_signature(self):
         plan = {
             dt.date(2026, 3, 16): {'rice': 'jeera rice', 'bread': 'naan'},

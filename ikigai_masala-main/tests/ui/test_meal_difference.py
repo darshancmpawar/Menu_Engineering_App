@@ -24,21 +24,18 @@ def _sol(days):
 
 
 class TestTheExclusionPayload:
-    def test_every_dish_is_sent_for_every_date(self):
-        """The union, not each dish on its own day.
-
-        `unique_items` works inside ONE solve, and lunch and dinner are two.
-        Nothing else stops Monday's lunch dal appearing at Wednesday's dinner
-        within a single generation — the cooldown only catches it after the
-        plan is saved, which is after it is on screen.
-        """
+    def test_every_dish_is_sent_on_the_day_it_was_served(self):
+        """Each dish on its own day: the server bans all of them on every date
+        (Monday's lunch dal is not Wednesday's dinner, see
+        `test_api::test_exclude_items_bans_on_every_date`) and keeps the days
+        for what one day's earlier service served (owner, 25 Nov + 1 Dec: no
+        chutney twice in a day, no aloo at dinner the day lunch had one)."""
         out = dishes_from_solution(_sol({
-            '2026-09-21': {'dal__1': 'dal_tadka'},
+            '2026-09-21': {'dal__1': 'dal_tadka', 'chutney': 'tomato_chutney'},
             '2026-09-22': {'dal__1': 'dal_fry'},
         }))
-        assert set(out) == {'2026-09-21', '2026-09-22'}
-        for day in out.values():
-            assert day == ['dal_fry', 'dal_tadka']
+        assert out == {'2026-09-21': ['dal_tadka', 'tomato_chutney'],
+                       '2026-09-22': ['dal_fry']}
 
     def test_staples_are_not_stripped_here(self):
         """They do not need to be. The exclusion is merged into
@@ -46,16 +43,6 @@ class TestTheExclusionPayload:
         staple from that map — so the daily curd still repeats at dinner."""
         out = dishes_from_solution(_sol({'2026-09-21': {'curd__1': 'nandini_curd'}}))
         assert out['2026-09-21'] == ['nandini_curd']
-
-    def test_a_side_that_may_repeat_is_banned_on_its_own_day_only(self):
-        """Owner, 25 Nov: a chutney may come back another day, never twice in
-        one day — so it goes on its own date, the dal on every date."""
-        out = dishes_from_solution(_sol({
-            '2026-09-21': {'chutney': 'tomato_chutney', 'dal__1': 'dal_tadka'},
-            '2026-09-22': {'chutney': 'ginger_chutney'},
-        }))
-        assert out['2026-09-21'] == ['dal_tadka', 'tomato_chutney']
-        assert out['2026-09-22'] == ['dal_tadka', 'ginger_chutney']
 
     def test_an_empty_plan_sends_nothing(self):
         assert dishes_from_solution({}) == {}
@@ -65,6 +52,16 @@ class TestTheExclusionPayload:
         assert dishes_from_solution(
             {'d': {'items': {'rice__1': 'jeera_rice'}}}) == {'d': ['jeera_rice']}
 
+
+    def test_regenerate_s_per_cell_map_is_not_read_as_dishes(self):
+        """/regenerate sends `{date: {slot_id: [dish]}}` under the same key. Its
+        slot ids are not dishes: read as dishes, `rasam` was banned on every
+        date and the kept rasam on another day had nothing left to hold."""
+        import datetime as dt
+        from src.application.solve_inputs import merge_excluded_items
+        d = dt.date(2026, 9, 21)
+        assert merge_excluded_items({}, {d.isoformat(): {'rasam': ['tomato_rasam']}}, [d]) == {}
+        assert merge_excluded_items({}, {d.isoformat(): ['dal_fry']}, [d]) == {d: {'dal_fry'}}
 
 class TestTheDifferenceMeasure:
     def test_a_completely_different_dinner_is_one(self):
@@ -159,19 +156,15 @@ class TestWhatDinnerIsToldToAvoid:
         '2026-03-03': {'items': {'veg_gravy__1': {'item_base': 'paneer_butter_masala'}}},
     }
 
-    def test_every_lunch_dish_is_banned_on_every_day(self):
-        """Not just its own day.
-
-        `unique_items` is scoped to ONE solve, so nothing else stops Monday's
-        lunch dal turning up at Wednesday's dinner inside a single generation.
-        The cooldown catches it only once the plan is saved, which is after it
-        is on screen.
-        """
+    def test_every_lunch_dish_is_sent_on_its_own_day(self):
+        """The SERVER bans each one on every day (`unique_items` is scoped to
+        one solve, so nothing else stops Monday's lunch dal at Wednesday's
+        dinner; see `test_api::test_exclude_items_bans_on_every_date`). The
+        day is kept so a rule can ask what lunch served THAT day (owner,
+        1 Dec: no aloo at dinner the day lunch had one)."""
         out = _exclusions_from([_block('C1', self.LUNCH_SOL)])
-        assert set(out) == {0}
-        for day, items in out[0].items():
-            assert set(items) == {'dal_tadka', 'plain_chapati',
-                                  'paneer_butter_masala'}, day
+        assert out == {0: {'2026-03-02': ['dal_tadka', 'plain_chapati'],
+                           '2026-03-03': ['paneer_butter_masala']}}
 
     def test_counters_are_kept_apart(self):
         """Keyed per counter, not pooled across the site.

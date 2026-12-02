@@ -20,7 +20,6 @@ class DataCleanser:
 
     def __init__(self, data: pd.DataFrame):
         self.raw_data = data.copy()
-        self.cleaned_data = None
 
     def clean(self) -> pd.DataFrame:
         """
@@ -56,6 +55,5 @@ class DataCleanser:
         for col in flag_cols:
             df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0).astype(int)
 
-        self.cleaned_data = df
         logger.info("Cleaned data: %d items ready", len(df))
         return df

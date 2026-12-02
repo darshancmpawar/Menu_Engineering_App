@@ -177,28 +177,8 @@ class TestWrites:
             ld.delete_client('Ghost')
 
 
-class TestLegacyFallback:
-    """A client with no counters but legacy config tables still populated
-    (pre-migration database) must still resolve via the fallback."""
-
-    def test_legacy_tables_used_when_counters_empty(self):
-        seed = {
-            'clients': [{'name': 'Old', 'version': 1, 'counters': [],
-                         'menu_category': 'cat_a'}],
-            'menu_categories': [{'name': 'cat_a', 'slots': ['rice', 'dal', 'bread']}],
-            'slot_count_overrides': [{'client_name': 'Old', 'slot': 'rice', 'count': 2}],
-            'theme_overrides': [{'client_name': 'Old', 'day': 'tuesday', 'theme': 'south'}],
-            'app_settings': [],
-        }
-        ld, _ = _make_loader(seed)
-        counters = ld.get_counters_for_client('Old')
-        assert len(counters) == 1
-        assert set(counters[0]['categories']) == {'rice', 'dal', 'bread'}
-        assert counters[0]['slot_counts']['rice'] == 2
-        assert counters[0]['theme_map']['tuesday'] == 'south'
-        assert ld.get_counter_mode('Old') == 'single'
-
-    def test_no_counters_no_legacy_falls_back_to_default(self):
+class TestNoCounters:
+    def test_no_counters_falls_back_to_default(self):
         seed = {'clients': [{'name': 'Bare', 'version': 1, 'counters': []}],
                 'app_settings': []}
         ld, _ = _make_loader(seed)

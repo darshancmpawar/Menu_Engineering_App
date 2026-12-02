@@ -419,6 +419,25 @@ class TestWeekSignatureCooldown:
         _, status = _solve(model)
         assert status == cp_model.INFEASIBLE
 
+    def test_blocks_a_repeat_of_a_week_saved_earlier(self):
+        """The saved week is always a PAST week: the same Monday menu four
+        weeks on is the repeat, though no date matches."""
+        model = cp_model.CpModel()
+        r1, r2, b1, b2 = (model.NewBoolVar(x) for x in ('r1', 'r2', 'b1', 'b2'))
+        model.Add(r1 + r2 == 1)
+        model.Add(b1 + b2 == 1)
+        model.Add(r1 == 1)
+        model.Add(b1 == 1)
+        d = dt.date(2026, 4, 20)       # a Monday, four weeks after the saved one
+        cells = [_FakeCell(0, d, 'rice', 'rice', [pd.Series({'item': 'biryani'}),
+                                                   pd.Series({'item': 'jeera'})], [r1, r2]),
+                 _FakeCell(0, d, 'bread', 'bread', [pd.Series({'item': 'naan'}),
+                                                     pd.Series({'item': 'roti'})], [b1, b2])]
+        rule = WeekSignatureCooldownMenuRule({"name": "s", "type": "week_signature_cooldown"})
+        rule.apply(model, {}, None, {'cells': cells,
+                                     'recent_sigs': {'2026-03-23|rice=biryani|bread=naan'}})
+        assert _solve(model)[1] == cp_model.INFEASIBLE
+
 
 # ---------------------------------------------------------------------------
 # ThemeStarterPreferenceRule — objective bonus

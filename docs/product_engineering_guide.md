@@ -92,7 +92,8 @@ The API thread keeps the dish lists and city rules it loaded for the life of the
 | Domain | `src/explain` | Evidence, checks, pairings and fallback prose; no network |
 | Domain | `src/seasonal` | Monthly red and yellow vegetable lists per region |
 | Data | `data/raw/city_items/*.xlsx` | The five city dish lists (read-only to the app) |
-| Data | `data/configs/` and `customisation/client rules/` | City rulesets, rule library, seasonal lists, 54 client rule files |
+| Data | `customisation/rules/` | Every rule file: `region/` (5 city rulesets), `common/` (the rule library), `client/` (54 client files) |
+| Data | `data/configs/seasonal_bans/` | Seasonal vegetable lists |
 
 A test (`tests/platform/test_architecture.py`) enforces the layering: `src/` may not import `api`, `ui`, `customisation`, `streamlit` or `flask`.
 
@@ -188,7 +189,7 @@ A client's settings are split between its database row and its rule file.
 - `features`: `regional_days`, `explain_menu`, `ask_chef`, `banned_vegetables`, `veg_markers`, `last_served`; all off by default.
 - `version`: incremented on every write; a PUT with an old version gets 409.
 
-**Rule file** (`customisation/client rules/<client>.json`; the client name inside the file must match `clients.name` exactly)
+**Rule file** (`customisation/rules/client/<client>.json`; the client name inside the file must match `clients.name` exactly)
 
 | Key | Meaning |
 | --- | --- |
@@ -600,7 +601,7 @@ Breakfast and snacks never copy the lunch counter (PR #159). Each breakfast or s
 ### 7.5 Adding or changing a client
 
 1. Create the client in the editor (city, services, counters, themes).
-2. If it needs rules beyond its city's, add `customisation/client rules/<client>.json` with `{"<exact client name>": {"rules": [...], "disable": [...], "use": [...]}}`, reusing library components where they fit.
+2. If it needs rules beyond its city's, add `customisation/rules/client/<client>.json` with `{"<exact client name>": {"rules": [...], "disable": [...], "use": [...]}}`, reusing library components where they fit. If another client already has the same rule, move it to `customisation/rules/common/rule_library.json` and `use` it from both: a test fails when one rule is written in two places.
 3. Add a client logic test under `tests/clients/` that plans a real week and checks the rules.
 4. Merge, then reboot the app if any dish list or Python changed (rule files are read fresh).
 
@@ -629,9 +630,9 @@ Dish counts are from `data/raw/city_items/*.xlsx` on `main`; client counts from 
 
 ### 8.2 How the layers combine
 
-1. **City lookup.** `clients.city` becomes a lowercase slug that picks `data/raw/city_items/<city>.xlsx` and `data/configs/city_rules/<city>.json`. A missing file falls back to Bangalore's.
+1. **City lookup.** `clients.city` becomes a lowercase slug that picks `data/raw/city_items/<city>.xlsx` and `customisation/rules/region/<city>.json`. A missing file falls back to Bangalore's.
 2. **City inheritance.** A ruleset with `"extends": "bangalore"` starts from Bangalore's rules. A rule with the same `name` overrides the parent's key by key (a key set to `null` deletes it), a new name is appended, and `disable` drops rules by name.
-3. **Client block.** The client's file (`customisation/client rules/<client>.json`; the client name inside the file is the key) merges over the city set the same way. Library components from `data/configs/rule_library.json` arrive only through the client's `use` list.
+3. **Client block.** The client's file (`customisation/rules/client/<client>.json`; the client name inside the file is the key) merges over the city set the same way. Library components from `customisation/rules/common/rule_library.json` arrive only through the client's `use` list.
 4. **Generated rules.** Regional-day rules and the seasonal-vegetable rule are added per plan (8.11, 8.12).
 5. **Item pools.** All five cities are "full pool" cities (`FULL_POOL_CITIES`): every client draws from the whole city list, and the per-client `source_pools` setting is ignored today.
 
@@ -660,7 +661,7 @@ Dish counts are from `data/raw/city_items/*.xlsx` on `main`; client counts from 
 
 ### 8.4 Hyderabad
 
-`city_rules/hyderabad.json` is `{"extends": "bangalore", "rules": []}`, so Hyderabad runs Bangalore's 67 rules unchanged. Its list is Bangalore's plus 127 dishes for Quest. It has no live clients.
+`customisation/rules/region/hyderabad.json` is `{"extends": "bangalore", "rules": []}`, so Hyderabad runs Bangalore's 67 rules unchanged. Its list is Bangalore's plus 127 dishes for Quest. It has no live clients.
 
 ### 8.5 Chennai (41 rules)
 
@@ -955,7 +956,9 @@ All 54 client rule files match a live client. "Pin" means a constant item; "1×"
 
 ### 8.10 Library components (`rule_library.json`)
 
-The library is a shelf of 17 named rules a client can reuse with `use`; it is not applied by default. Because a component merges by name over the client's city set, the same component can behave differently per city.
+The library (`customisation/rules/common/`) is a shelf of 39 named rules a client can reuse with `use`; it is not applied by default.
+
+**Each rule is written once.** A rule two clients (or two counters) need lives here and each uses it by name, keeping its own rule name with `as`. A client never restates a rule its region already gives it. `TestEachRuleIsWrittenOnce` in `tests/clients/test_client_disable_targets.py` fails on a second copy. Region files are exempt from each other: Pune and Chennai are whole rulesets that do not extend Bangalore, so they repeat some of its rules. Because a component merges by name over the client's city set, the same component can behave differently per city.
 
 | Component | Type | Used by |
 | --- | --- | --- |
@@ -967,11 +970,33 @@ The library is a shelf of 17 named rules a client can reuse with `use`; it is no
 | `plain_chapati_twice_a_week` | selector\_frequency | Clario, Computa Centre, Vector |
 | `plain_chapati_is_a_staple` | repeatable\_items | Booking.com, Citrix |
 | `indian_veg_dry_on_chinese_day` | theme\_slot\_filter | Stripe, Stryker, Tekion, Clario |
-| `nonveg_on_weekdays` | slot\_day\_restriction, Mon/Wed/Fri | Clario, Infenion, Tekion, Tekion CHN |
+| `nonveg_on_weekdays` | slot\_day\_restriction, Mon/Wed/Fri | Clario, ICON Chn, Infenion, Tekion, Tekion CHN |
 | `egg_dish_once_a_week` | selector\_frequency, exact 1 | Junglee Games, Stryker NCR |
 | `pulao_three_days_a_week` | selector\_frequency, exact 3 | AT&T, Booking.com, Plum |
 | `protein_source_daily`, `protein_outside_dal_three_days`, `protein_outside_dal_other_days` | daily protein family | Stryker, Tekion, Tekion CHN |
 | `nonveg_chicken_only`, `curd_rice_once_a_week`, `nonveg_dry_once_a_week` | Booking.com's set | Booking.com |
+| `paneer_exactly_two_days` | selector\_frequency: Paneer on exactly two days, anywhere on the counter | Airtel Noida, PhonePe |
+| `curd_side_is_a_raita` | slot\_composition: The curd side is always a raita | Carelon, Corning, SAEL |
+| `flavoured_rice_not_on_tuesday` | slot\_day\_restriction: Flavoured rice on Mon, Wed, Thu and Fri, not Tuesday | ChrysCapital Advisors, Stryker NCR |
+| `white_rice_only_on_tuesday` | slot\_day\_restriction: White rice is served on Tuesday only | ChrysCapital Advisors, Stryker NCR |
+| `welcome_drink_is_buttermilk` | slot\_composition: The welcome drink is a buttermilk every day | Citrix, World Bank |
+| `buttermilk_may_recur_across_weeks` | repeatable\_items: A buttermilk welcome drink may come back in later weeks (no cooldown) | Citrix, World Bank |
+| `flavoured_rice_mon_wed_fri` | slot\_day\_restriction: Flavoured rice on Mon, Wed and Fri only | Continental, Ikea |
+| `white_rice_tue_thu` | slot\_day\_restriction: White rice on Tue and Thu only | Continental, Ikea |
+| `paneer_gravy_two_days` | selector\_frequency: A paneer veg gravy on exactly two days | Corning, Stryker NCR |
+| `black_dal_at_most_once_a_week` | selector\_frequency: Black dal at most once a calendar week | Corning Chakan, PhonePe |
+| `theme_filter_spares_everyday_slots` | theme\_slot\_filter: Overrides the city's theme_cuisine_filter: these slots keep their usual dishes on a themed day | ICON Chn, World Bank |
+| `dal_is_a_kootu` | slot\_composition: The dal is a kootu | ICON Chn, TCL, World Bank |
+| `dal_tue_thu` | slot\_day\_restriction: Dal on Tue and Thu only | ICON Chn |
+| `veg_dry_mon_wed_fri` | slot\_day\_restriction: Veg dry on Mon, Wed and Fri only | ICON Chn, SAEL |
+| `nonveg_egg_mon_wed_else_chicken` | slot\_composition: Non-veg is an egg gravy on Mon and Wed and a chicken gravy on the other days | ICON Chn |
+| `mutton_at_most_once` | selector\_frequency: At most one mutton dish in the plan | Moengage, Stripe |
+| `paneer_gravy_one_day` | selector\_frequency: A paneer veg gravy on exactly one day | PhonePe, SAEL, Siemens, Sinch NCR |
+| `no_mushroom` | ingredient\_ban: No mushroom in any dish | Tekion, Tekion CHN |
+| `liquid_rice_once_a_week` | selector\_frequency: One liquid rice (khichdi and the like) each calendar week | Tekion, Tekion CHN |
+| `tekion_nonveg_by_weekday` | slot\_composition: Tekion's non-veg by weekday (both sites) | Tekion, Tekion CHN |
+| `paneer_gravy_on_wednesday` | slot\_composition: A paneer gravy on Wednesday | Tekion, Tekion CHN |
+| `khichdi_on_thursday` | slot\_composition: A liquid rice (khichdi) on Thursday | Tekion, Tekion CHN |
 
 ### 8.11 Regional days
 

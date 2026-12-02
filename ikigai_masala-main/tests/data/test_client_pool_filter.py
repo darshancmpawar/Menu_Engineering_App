@@ -10,7 +10,7 @@ import pytest
 
 from src.preprocessor.client_pool_filter import (
     normalize_name, parse_client_pools, get_active_pools, item_is_eligible,
-    filter_eligible, add_client_pool_column, available_pool_tokens,
+    filter_eligible, available_pool_tokens,
 )
 
 
@@ -103,11 +103,7 @@ class TestFilterEligible:
         out = filter_eligible(dup, get_active_pools({"infineon"}))
         assert list(out["item_id"]).count("1") == 1
 
-    def test_precomputed_pool_column_used(self):
-        df = add_client_pool_column(self._df())
-        assert "client_pool_set" in df.columns
-        out = filter_eligible(df, get_active_pools({"amadeus"}))
-        assert set(out["item_id"]) == {"1", "4", "6"}  # common + Amadeus rows
+
 
 
 class TestAvailableTokens:

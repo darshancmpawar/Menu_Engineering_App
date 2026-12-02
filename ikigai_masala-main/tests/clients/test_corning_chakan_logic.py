@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 
 import pandas as pd
 import pytest
@@ -128,7 +129,7 @@ def test_the_ban_reaches_every_kheer_and_payasam(pune):
     liquid, so a flag-only ban let them through."""
     import json
     from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule as S
-    rules = json.load(open('customisation/client rules/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
+    rules = json.load(open('customisation/rules/client/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
     sel = S._parse_matcher(next(r for r in rules if r['name'] == 'corning_chakan_no_liquid_sweets')['selector'])
     desserts = pune[pune['course_type'].astype(str).str.lower() == 'dessert']
     kheers = desserts[desserts['item'].str.contains('kheer|payas|phirni|firni', case=False)]
@@ -178,7 +179,7 @@ def test_a_chaat_day_has_no_salad_or_dressing_even_when_ticked(fake_supabase):
 def test_salad_and_dressing_are_off_exactly_on_the_chaat_days():
     """The chaat day is written once per slot; a test keeps them in step."""
     def days(slot):
-        return {d for r in json.load(open('customisation/client rules/corning_chakan.json',
+        return {d for r in json.load(open('customisation/rules/client/corning_chakan.json',
                                           encoding='utf-8'))[CLIENT]['rules']
                 if r.get('type') == 'slot_day_restriction' and r.get('base_slot') == slot
                 for d in r['allowed_weekdays']}
@@ -196,7 +197,7 @@ def test_the_preferred_dishes_lead(week):
 
 
 def _rule(name):
-    rules = json.load(open('customisation/client rules/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
+    rules = json.load(open('customisation/rules/client/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
     return next(r for r in rules if r['name'] == name)
 
 
@@ -245,11 +246,12 @@ def test_two_fortnights_of_mains_never_repeat_in_a_week_or_cycle(fake_supabase, 
     assert len(pairs) == len(set(pairs)), seq
 
 
-def test_lunch_and_dinner_never_share_a_chutney_on_one_day(fake_supabase):
+def test_lunch_and_dinner_never_share_a_chutney_or_an_aloo_day(fake_supabase):
     """Owner, 25 Nov: "chutney can repeat but not same in a day's sessions".
     14 chutneys for 14 days left dinner no room once one was unavailable, so a
     chutney may now come back on another day, but never at lunch and dinner
-    of the same day."""
+    of the same day. Owner, 1 Dec: an aloo veg dry or gravy once a week at
+    each service, and not at dinner the day lunch had one."""
     from api.app import app
     from tests.client_fixtures import CLIENTS
     from ui.formatters import dishes_from_solution
@@ -270,6 +272,18 @@ def test_lunch_and_dinner_never_share_a_chutney_on_one_day(fake_supabase):
     for iso in lunch:
         at = lambda plan: (plan[iso]['items'].get('chutney') or {}).get('item_base')
         assert at(lunch) != at(dinner), (iso, at(lunch))
+    rows = repository.all_rows('Pune')
+    potato = dict(zip(rows['item'], rows['key_ingredient'] == 'potato'))
+    is_aloo = lambda d: potato.get(d) or any(w in d for w in ('aloo', 'batata', 'potato'))
+    days = {name: {iso for iso, day in plan.items()
+                   for s, it in day['items'].items()
+                   if s.split('__')[0] in ('veg_dry', 'veg_gravy') and is_aloo(it['item_base'])}
+            for name, plan in (('lunch', lunch), ('dinner', dinner))}
+    assert not days['lunch'] & days['dinner'], days
+    for name, aloo in days.items():
+        for week in ('2026-12-0[1-6]', '2026-12-(0[7-9]|1[0-3])'):    # the two full weeks
+            n = sum(1 for d in aloo if re.fullmatch(week, d))
+            assert n == 1, (name, week, sorted(aloo))
 
 
 def _session_plan(fake_supabase, meal, body):

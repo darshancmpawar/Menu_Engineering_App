@@ -1,6 +1,6 @@
 """The Pune regional ruleset, and the two rule types it needed.
 
-`data/configs/city_rules/pune.json` is a transcription of
+`customisation/rules/region/pune.json` is a transcription of
 `Pune_menu_rulebook_101.xlsx` (R1-R70), so these tests check the transcription
 holds — the rules load, they are enforceable against the Pune item list, and the
 menu the solver returns actually obeys the ones that bite. Two capabilities were
@@ -56,7 +56,7 @@ class TestPuneRulesetShape:
         """Each entry names the R-number(s) it implements, so the next person can
         check the transcription against the source workbook."""
         import json
-        with open('data/configs/city_rules/pune.json', encoding='utf-8') as fh:
+        with open('customisation/rules/region/pune.json', encoding='utf-8') as fh:
             raw = json.load(fh)
         missing = [
             r['name'] for r in raw['rules'] if not str(r.get('_comment', '')).strip()

@@ -12,43 +12,16 @@
       "kootu_twice_weekly": "chennai.json caps kootu at two days a horizon; this client's dal IS the kootu, every day.",
       "nonveg_biryani_weekly": "chennai.json allows one non-veg biryani day a week; this client pins a chicken biryani daily, which is the note-9e conflict — the cap would be forced past on every day of the plan."
     },
-    "rules": [
+    "use": [
       {
-        "_comment": "Overrides chennai.json's rule of the same name (merged by name, so this REPLACES its `exempt_slots`) by adding `nonveg_main` to the exempt list. Needed for the pins above to hold: `chicken_biryani` is `north_chicken_biryani`, and the theme filter narrows `nonveg_main` to south cuisine on this counter's Thursday, so the pin fell out of the pool and Thursday came back with an egg roast instead of the biryani. The client's non-veg station is not themed at all — the same four items on every sampled day — so exempting it is the accurate model rather than a workaround, and it is what makes 'chicken biryani daily' mean what it says. Everything else in the list is chennai.json's own.",
-        "name": "theme_cuisine_filter",
-        "type": "theme_slot_filter",
-        "exempt_slots": [
-          "dal",
-          "salad",
-          "soup",
-          "healthy_rice",
-          "rice",
-          "sambar",
-          "rasam",
-          "curd",
-          "curd_side",
-          "curd_rice",
-          "dessert",
-          "bread",
-          "veg_dry",
-          "nonveg_main"
-        ]
+        "ref": "theme_filter_spares_everyday_slots",
+        "as": "theme_cuisine_filter",
+        "_comment": "Overrides chennai.json's rule of the same name (merged by name, so this REPLACES its `exempt_slots`) by adding `nonveg_main` to the exempt list. Needed for the pins above to hold: `chicken_biryani` is `north_chicken_biryani`, and the theme filter narrows `nonveg_main` to south cuisine on this counter's Thursday, so the pin fell out of the pool and Thursday came back with an egg roast instead of the biryani. The client's non-veg station is not themed at all — the same four items on every sampled day — so exempting it is the accurate model rather than a workaround, and it is what makes 'chicken biryani daily' mean what it says. Everything else in the list is chennai.json's own."
       },
       {
-        "_comment": "'in dal need to give only Kootu item'. Chennai's kootus are `sub_category = kootu` and `course_type = dal` (the deleted chennai_client_pools step), which is where the client's own grid puts them — its 'Kootu' row sits below the gravies and the poriyal, not among them. Only the Full Lunch counter runs a dal, so this is harmless at client level, but it is scoped anyway so a future counter with a dal does not inherit it silently.",
-        "name": "world_bank_dal_is_a_kootu",
-        "type": "slot_composition",
-        "base_slot": "dal",
-        "min_slot_count": 1,
-        "max_slot_count": 1,
-        "components": [
-          {
-            "selector": {
-              "sub_category": "kootu"
-            },
-            "count": 1
-          }
-        ]
+        "ref": "dal_is_a_kootu",
+        "as": "world_bank_dal_is_a_kootu",
+        "_comment": "'in dal need to give only Kootu item'. Chennai's kootus are `sub_category = kootu` and `course_type = dal` (the deleted chennai_client_pools step), which is where the client's own grid puts them — its 'Kootu' row sits below the gravies and the poriyal, not among them. Only the Full Lunch counter runs a dal, so this is harmless at client level, but it is scoped anyway so a future counter with a dal does not inherit it silently."
       }
     ],
     "counters": {
@@ -65,6 +38,16 @@
           {
             "ref": "bread_chapati_only",
             "as": "world_bank_bread_is_chapati_daily"
+          },
+          {
+            "ref": "welcome_drink_is_buttermilk",
+            "as": "world_bank_welcome_drink_is_buttermilk",
+            "_comment": "'welcome drink will be \"buttermilk\" daliy'. A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20)."
+          },
+          {
+            "ref": "buttermilk_may_recur_across_weeks",
+            "as": "world_bank_buttermilk_may_recur_across_weeks",
+            "_comment": "Chennai carries ten buttermilks, fewer than a daily slot needs across a 20-day cooldown window, so the history ban has to stand down or week three has no drink. `scope: cooldown` drops the BAN and keeps `unique_items`, so the counter still serves ten distinct buttermilks before any of them comes round again — the same call Citrix's daily buttermilk needed, and the reason that scope exists (note on `repeatable_items`)."
           }
         ],
         "rules": [
@@ -88,32 +71,6 @@
                 "count": 1
               }
             ]
-          },
-          {
-            "_comment": "'welcome drink will be \"buttermilk\" daliy'. A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20).",
-            "name": "world_bank_welcome_drink_is_buttermilk",
-            "type": "slot_composition",
-            "base_slot": "welcome_drink",
-            "min_slot_count": 1,
-            "max_slot_count": 1,
-            "components": [
-              {
-                "selector": {
-                  "flag": "is_buttermilk"
-                },
-                "count": 1
-              }
-            ]
-          },
-          {
-            "_comment": "Chennai carries ten buttermilks, fewer than a daily slot needs across a 20-day cooldown window, so the history ban has to stand down or week three has no drink. `scope: cooldown` drops the BAN and keeps `unique_items`, so the counter still serves ten distinct buttermilks before any of them comes round again — the same call Citrix's daily buttermilk needed, and the reason that scope exists (note on `repeatable_items`).",
-            "name": "world_bank_buttermilk_may_recur_across_weeks",
-            "type": "repeatable_items",
-            "base_slot": "welcome_drink",
-            "scope": "cooldown",
-            "selector": {
-              "flag": "is_buttermilk"
-            }
           }
         ]
       },

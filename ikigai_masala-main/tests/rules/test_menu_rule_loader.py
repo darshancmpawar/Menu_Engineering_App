@@ -26,25 +26,25 @@ _CITY_RULE_COUNT = 67
 
 class TestMenuRuleLoader:
     def test_load_from_json_file(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         assert len(rules) == _CITY_RULE_COUNT
 
     def test_all_rules_are_base_menu_rule(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert isinstance(rule, BaseMenuRule)
 
     def test_all_rules_have_rule_type(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert rule.rule_type is not None
             assert isinstance(rule.rule_type, MenuRuleType)
 
     def test_all_rules_validate(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert rule.validate_config() is True
@@ -68,25 +68,6 @@ class TestMenuRuleLoader:
         loader = MenuRuleLoader()
         rules = loader.load_from_dict(config)
         assert len(rules) == 0
-
-    def test_get_rules_by_type(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
-        loader.load_from_file()
-        # The broad `premium` rule (per-day + weekly cap) was retired per the
-        # Bangalore rulebook (§5, rules 45-46) in favour of two slot-specific
-        # exactly-one selector_frequency rules.
-        assert 'premium' not in MenuRuleLoader.RULE_CLASSES
-        premium_exact = [r for r in loader.get_rules_by_type('selector_frequency')
-                         if r.name in ('premium_veg_gravy_exactly_one',
-                                       'premium_veg_dry_exactly_one')]
-        assert len(premium_exact) == 2
-        assert all(r.exact == 1 for r in premium_exact)
-
-    def test_get_enabled_rules_returns_all(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
-        rules = loader.load_from_file()
-        enabled = loader.get_enabled_rules()
-        assert len(enabled) == len(rules)
 
     def test_missing_file_raises(self):
         loader = MenuRuleLoader('/nonexistent/file.json')
@@ -119,9 +100,6 @@ class TestLoadForClient:
         monkeypatch.setattr(
             'src.menu_rules.menu_rule_loader.CLIENT_RULES_DIR',
             '/nonexistent/clients')
-        monkeypatch.setattr(
-            'src.menu_rules.menu_rule_loader.CLIENT_RULES_CONFIG_PATH',
-            '/nonexistent/nope.json')
         loader = MenuRuleLoader()
         generic = [object()]  # dummy rule
         result = loader.load_for_client('Tekion', generic)
@@ -309,7 +287,7 @@ class TestCityRules:
         standalone for a different reason than Pune's: not a rival rulebook but
         an item list that leaves a third of Bangalore's selectors matching
         nothing — every welcome-drink rule among them."""
-        raw = json.load(open(f'data/configs/city_rules/{city.lower()}.json'))
+        raw = json.load(open(f'customisation/rules/region/{city.lower()}.json'))
         assert 'extends' not in raw
         rules = MenuRuleLoader().load_for_city(city)
         assert 0 < len(rules) < _CITY_RULE_COUNT
@@ -375,7 +353,7 @@ class TestCityRules:
 
 
 class TestPerClientRuleFiles:
-    """One file per client (`customisation/client rules/<slug>.json`).
+    """One file per client (`customisation/rules/client/<slug>.json`).
 
     The single `client_rules.json` had grown to 2,453 lines across 36 clients,
     so every client edit touched the same document. The loader now reads the
@@ -431,14 +409,3 @@ class TestPerClientRuleFiles:
         with patch('src.menu_rules.menu_rule_loader.CLIENT_RULES_DIR', str(tmp_path)):
             got = MenuRuleLoader().load_for_client('Good', [])
         assert [r.name for r in got] == ['ok']
-
-    def test_the_legacy_single_file_is_still_read_without_a_directory(self, tmp_path):
-        cfg = tmp_path / 'client_rules.json'
-        cfg.write_text(json.dumps({'Solo': {'rules': [
-            {'name': 'legacy', 'type': 'ingredient_ban', 'ingredients': ['egg']}]}}))
-        from unittest.mock import patch
-        with patch('src.menu_rules.menu_rule_loader.CLIENT_RULES_DIR',
-                   str(tmp_path / 'no_such_dir')), \
-             patch('src.menu_rules.menu_rule_loader.CLIENT_RULES_CONFIG_PATH', str(cfg)):
-            got = MenuRuleLoader().load_for_client('Solo', [])
-        assert [r.name for r in got] == ['legacy']

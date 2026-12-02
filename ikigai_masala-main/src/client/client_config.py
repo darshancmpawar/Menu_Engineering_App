@@ -15,11 +15,8 @@ setup — an ordered, non-empty list of counters::
 
 ``counters[0]`` is the *primary* counter, the one the menu solver plans from;
 ``counters[1:]`` are additional stations for a multi-cuisine client. The mode
-is derived: single ⇔ one counter, multi ⇔ two or more. The legacy
-``menu_categories`` / ``slot_count_overrides`` / ``theme_overrides`` tables
-have been folded into this column (see scripts/setup_all.sql); the loader
-still reads them as a one-time fallback for a database that hasn't run the
-migration yet.
+is derived: single ⇔ one counter, multi ⇔ two or more. A client with no
+counters plans from one all-categories default counter.
 """
 
 from __future__ import annotations
@@ -64,8 +61,8 @@ _MIGRATION_HINT = (
 )
 _MIGRATION_HINT_COUNTERS = (
     "Re-run scripts/setup_all.sql in the Supabase SQL editor to add the "
-    "clients.counters JSONB column. Client config falls back to the legacy "
-    "tables until the migration is applied."
+    "clients.counters JSONB column. Each client plans from one default "
+    "counter until the migration is applied."
 )
 
 
@@ -369,11 +366,6 @@ class ClientConfigLoader:
         val = self._setting('core_min_one_slots')
         return val if val else []
 
-    @property
-    def constant_slots(self) -> List[str]:
-        val = self._setting('constant_slots')
-        return val if val else list(CONST_SLOTS)
-
     # ---- counter source (single source of truth) --------------------------
 
     def _read_counters_column(self, name: str) -> List[Dict]:
@@ -381,7 +373,7 @@ class ClientConfigLoader:
 
         Raises ValueError for an unknown client. Returns ``[]`` (and logs)
         when the column is missing (pre-migration deployment) so the caller
-        can fall back to the legacy tables.
+        can fall back to the default counter.
         """
         try:
             row = (
@@ -408,9 +400,7 @@ class ClientConfigLoader:
     def _counters_list(self, name: str, meal: Optional[str] = None) -> List[Dict]:
         """Return the client's counters, normalised and always non-empty.
 
-        Prefers ``clients.counters``; if empty (a client created before the
-        migration, or a not-yet-migrated database) it falls back to the legacy
-        config tables, and finally to an all-categories default.
+        Prefers ``clients.counters``; if empty, an all-categories default.
 
         With `meal`, only the counters that run at that service — an untagged
         counter runs at all of them, so a client that has never split its
@@ -423,8 +413,7 @@ class ClientConfigLoader:
         if raw:
             counters = [normalize_counter(c, i) for i, c in enumerate(raw)]
         else:
-            legacy = self._legacy_primary_counter(name)
-            counters = [legacy] if legacy else [default_counter(0)]
+            counters = [default_counter(0)]
         if not meal:
             return counters
         serving = [c for c in counters if counter_serves(c, meal)]
@@ -438,61 +427,6 @@ class ClientConfigLoader:
             "%s: no counter is configured for %r; planning it from all %d "
             "counter(s) instead", name, meal, len(counters))
         return counters
-
-    def _legacy_primary_counter(self, name: str) -> Optional[Dict]:
-        """Build one counter from the pre-migration config tables.
-
-        Returns None when those tables/columns no longer exist (post-migration)
-        or the client has no legacy config. Fully guarded so it never breaks a
-        migrated database.
-        """
-        try:
-            cat_row = (
-                self._sb.table('clients')
-                .select('menu_category')
-                .eq('name', name)
-                .maybe_single()
-                .execute()
-            )
-            cat = (cat_row.data or {}).get('menu_category') if cat_row.data else None
-            if not cat:
-                return None
-            slots_row = (
-                self._sb.table('menu_categories')
-                .select('slots')
-                .eq('name', cat)
-                .maybe_single()
-                .execute()
-            )
-            slots = (slots_row.data or {}).get('slots') if slots_row.data else None
-            if not slots:
-                return None
-            sc = (
-                self._sb.table('slot_count_overrides')
-                .select('slot, count')
-                .eq('client_name', name)
-                .execute()
-            )
-            counts = {r['slot']: r['count'] for r in (sc.data or [])}
-            th = (
-                self._sb.table('theme_overrides')
-                .select('day, theme')
-                .eq('client_name', name)
-                .execute()
-            )
-            themes = {r['day']: r['theme'] for r in (th.data or [])}
-        except Exception as exc:
-            if _is_missing_relation(exc):
-                return None
-            raise
-        return normalize_counter({
-            'name': 'Counter 1',
-            'categories': slots,
-            'slot_counts': counts,
-            'theme_map': themes,
-        }, 0)
-
-    # ---- client read methods -----------------------------------------------
 
     def _config_from_counter(self, name: str, counter: Dict,
                              counter_count: int = 1) -> ClientConfig:
@@ -1288,8 +1222,7 @@ class ClientConfigLoader:
         """Normalise a raw ``counters`` column value (see _counters_list)."""
         if raw:
             return [normalize_counter(c, i) for i, c in enumerate(raw)]
-        legacy = self._legacy_primary_counter(name)
-        return [legacy] if legacy else [default_counter(0)]
+        return [default_counter(0)]
 
     @staticmethod
     def _normalize_working_days_value(raw) -> Optional[List[str]]:

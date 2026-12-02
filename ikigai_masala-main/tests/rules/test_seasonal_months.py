@@ -34,7 +34,7 @@ from src.menu_rules.relaxations import RELAXATION
 from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule
 
 CITY_RULES = (pathlib.Path(__file__).resolve().parents[2]
-              / 'data' / 'configs' / 'city_rules')
+              / 'customisation' / 'rules' / 'region')
 RULE_NAME = 'mango_is_a_march_to_june_dish'
 OWNERS = [('bangalore', 'Bangalore'), ('chennai', 'Chennai'), ('pune', 'Pune')]
 

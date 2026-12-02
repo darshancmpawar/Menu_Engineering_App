@@ -72,7 +72,7 @@ class CouplingMenuRule(BaseMenuRule):
             vegdry_cells = find_cells(cells, di, 'veg_dry')
             nonveg_cells = find_cells(cells, di, 'nonveg_main')
 
-            rice_liq, rice_liq_lits = _detect(
+            rice_liq, _ = _detect(
                 rice_cells, lambda r: int(r.get('is_liquid_rice', 0) or 0) == 1,
                 f'rice_liquid_{di}')
             bread_rb, _ = _detect(
@@ -84,8 +84,8 @@ class CouplingMenuRule(BaseMenuRule):
             vegdry_any, _ = _detect(
                 vegdry_cells, lambda r: int(r.get('is_deep_fried_veg_dry', 0) or 0) == 1,
                 f'vegdry_any_deepfried_{di}')
-            bread_rb_day.append(bread_rb)
-            vegdry_df_day.append(vegdry_any)
+            bread_rb_day.append((di, bread_rb))
+            vegdry_df_day.append((di, vegdry_any))
 
             # Rules 34-36: liquid rice requires at least one deep-fried item
             # among the *active* Veg Dry / Starter slots. If both are inactive
@@ -123,12 +123,15 @@ class CouplingMenuRule(BaseMenuRule):
                         if not is_si:
                             model.Add(v + dosa_bread <= 1)
 
-        # Weekly limits: rice-bread on <= 1 day (rule 62), deep-fried Veg Dry
-        # on <= 1 day (rule 39).
-        if bread_rb_day:
-            model.Add(sum(bread_rb_day) <= 1)
-        if vegdry_df_day:
-            model.Add(sum(vegdry_df_day) <= 1)
+        # Weekly limits, per calendar week (one sum over the horizon gave a
+        # 14-day plan one in all): rice-bread on <= 1 day (rule 62), deep-fried
+        # Veg Dry on <= 1 day (rule 39).
+        for day_vars in (bread_rb_day, vegdry_df_day):
+            by_week: Dict[Any, List] = {}
+            for di, var in day_vars:
+                by_week.setdefault(dates[di].isocalendar()[:2], []).append(var)
+            for week in by_week.values():
+                model.Add(sum(week) <= 1)
 
     def diagnose(self, ctx: DiagnoseContext) -> List[Diagnostic]:
         """Coupling constraints are upper bounds (rice-bread ⇒ liquid

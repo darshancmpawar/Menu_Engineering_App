@@ -10,24 +10,12 @@ from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-# Per-client rules file. Resolved relative to the repo (data/configs) so that
-# importing ``src.menu_rules`` never depends on the ``api`` package — the
-# ``CLIENT_RULES_CONFIG_PATH`` env var still overrides it. Kept module-level so
-# tests can monkeypatch this name.
-CLIENT_RULES_CONFIG_PATH = os.getenv(
-    'CLIENT_RULES_CONFIG_PATH',
-    str(Path(__file__).resolve().parent.parent.parent / 'data' / 'configs' / 'client_rules.json'),
-)
-
 # Directory holding ONE file per client (``<slug>.json``), each a single
-# ``{"<client name>": {disable, rules, constant_items, …}}``. This is the source
-# of truth; ``CLIENT_RULES_CONFIG_PATH`` above is the legacy single document and
-# is read only when this directory is missing or empty, so a deployment that has
-# not taken the split keeps working. The single file grew to 2,453 lines across
-# 36 clients, which made every client edit touch the same document.
+# ``{"<client name>": {disable, rules, constant_items, …}}``. Kept module-level
+# so tests can monkeypatch this name.
 CLIENT_RULES_DIR = os.getenv(
     'CLIENT_RULES_DIR',
-    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'client rules'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'client'),
 )
 
 # Directory holding one rules file per city (``<city>.json``). A city file may
@@ -36,7 +24,7 @@ CLIENT_RULES_DIR = os.getenv(
 # for any city without its own file.
 CITY_RULES_DIR = os.getenv(
     'CITY_RULES_DIR',
-    str(Path(__file__).resolve().parent.parent.parent / 'data' / 'configs' / 'city_rules'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'region'),
 )
 DEFAULT_CITY = 'bangalore'
 
@@ -46,7 +34,7 @@ DEFAULT_CITY = 'bangalore'
 # wording could drift and a fix to one was a fix to one.
 RULE_LIBRARY_PATH = os.getenv(
     'RULE_LIBRARY_PATH',
-    str(Path(__file__).resolve().parent.parent.parent / 'data' / 'configs' / 'rule_library.json'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'common' / 'rule_library.json'),
 )
 
 from .base_menu_rule import BaseMenuRule
@@ -301,6 +289,8 @@ class MenuRuleLoader:
                     f"available: {sorted(library)}")
             rule = {k: v for k, v in component.items() if k != '_doc'}
             rule.update(overrides)
+            if isinstance(entry, dict):     # the client's own notes on why
+                rule.update({k: v for k, v in entry.items() if str(k).startswith('_')})
             rule.setdefault('name', ref)
             if alias:
                 rule['name'] = alias
@@ -382,9 +372,7 @@ class MenuRuleLoader:
         """Every client's override block, keyed by ``clients.name``.
 
         Reads ``CLIENT_RULES_DIR`` — one file per client, each holding a single
-        top-level ``{"<client name>": {...}}`` — and falls back to the legacy
-        single ``client_rules.json`` when the directory is absent or empty, so a
-        deployment that has not taken the split still works.
+        top-level ``{"<client name>": {...}}``.
 
         **The client name lives inside the file, not in the filename.** The
         lookup is an exact byte-for-byte match against ``clients.name`` and a
@@ -420,19 +408,7 @@ class MenuRuleLoader:
                             f"under {directory} (latest: {path.name}); the "
                             f"loader cannot know which one you meant")
                     merged[name] = block
-        if merged:
-            return merged
-
-        path = Path(CLIENT_RULES_CONFIG_PATH)
-        if not path.exists():
-            return {}
-        try:
-            with open(path, 'r') as f:
-                blob = json.load(f)
-        except (json.JSONDecodeError, OSError) as exc:
-            logger.warning("Failed to read client_rules.json: %s", exc)
-            return {}
-        return blob if isinstance(blob, dict) else {}
+        return merged
 
     def get_shared_categories(self, client_name: str) -> List[str]:
         """Base slots this client serves identically across all its counters.
@@ -670,7 +646,7 @@ class MenuRuleLoader:
     ) -> List[BaseMenuRule]:
         """Merge city/generic rules with per-client overrides for *client_name*.
 
-        Reads ``CLIENT_RULES_CONFIG_PATH`` fresh every call. Client entries may
+        Reads ``CLIENT_RULES_DIR`` fresh every call. Client entries may
         be a legacy rule list or ``{disable, rules, constant_items}``. Merge
         semantics match city ``extends``: same ``name`` overrides, ``disable``
         drops by name. Missing file / unknown client → *generic_rules* unchanged.
@@ -729,9 +705,3 @@ class MenuRuleLoader:
             n_extra, n_disabled, len(merged),
         )
         return merged
-
-    def get_rules_by_type(self, rule_type: str) -> List[BaseMenuRule]:
-        return [r for r in self.rules if r.rule_type.value == rule_type]
-
-    def get_enabled_rules(self) -> List[BaseMenuRule]:
-        return list(self.rules)

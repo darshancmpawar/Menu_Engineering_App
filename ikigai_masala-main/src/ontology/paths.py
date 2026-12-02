@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).parent.parent.parent
 
 # Each city serves a different item list, so the ontology is selected per client
 # from ``clients.city`` — mirroring how the RULES are already resolved per city
-# (src.menu_rules.menu_rule_loader.load_for_city + data/configs/city_rules/).
+# (src.menu_rules.menu_rule_loader.load_for_city + customisation/rules/region/).
 # Layout is the same convention: one file per city, named after the city slug.
 CITY_ITEMS_DIR = Path(os.getenv(
     'CITY_ITEMS_DIR', str(BASE_DIR / 'data/raw/city_items')
@@ -67,7 +67,8 @@ def city_excel_path(city=None) -> str:
     slug = city_slug(city)
     if slug:
         candidate = CITY_ITEMS_DIR / f'{slug}.xlsx'
-        if candidate.is_file():
+        # `city` reaches here from request input: `../x` must not leave the folder.
+        if candidate.is_file() and candidate.resolve().parent == CITY_ITEMS_DIR.resolve():
             return str(candidate)
     return DEFAULT_EXCEL_PATH
 

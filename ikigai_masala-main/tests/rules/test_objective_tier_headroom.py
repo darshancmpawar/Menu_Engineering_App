@@ -320,11 +320,11 @@ def _high_tier_rule_counts():
                    and r.get('type') == 'soft_preference'
                    and r.get('priority') == 'high')
 
-    root = pathlib.Path(__file__).resolve().parents[2] / 'data' / 'configs'
+    root = pathlib.Path(__file__).resolve().parents[2] / 'customisation' / 'rules'
     city = max((_high(json.loads(p.read_text(encoding='utf-8')).get('rules', []))
-                for p in sorted(root.glob('city_rules/*.json'))), default=0)
+                for p in sorted(root.glob('region/*.json'))), default=0)
     client = 0
-    for path in sorted(root.glob('clients/*.json')):
+    for path in sorted(root.glob('client/*.json')):
         for spec in json.loads(path.read_text(encoding='utf-8')).values():
             rules = spec.get('rules', []) if isinstance(spec, dict) else spec
             client = max(client, _high(rules))

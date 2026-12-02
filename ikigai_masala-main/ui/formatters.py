@@ -7,7 +7,6 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.constants import DISPLAY_SLOT_NAME, BASE_SLOT_NAMES, DISPLAY_SLOT_ORDER  # noqa: F401
-from src.constants import COOLDOWN_EXEMPT_SLOTS
 from ui.theme_tokens import ITEM_COLOR_MAP, PULSE_THEME_COLORS
 
 
@@ -160,14 +159,16 @@ MIN_MEAL_DIFFERENCE = 0.35
 
 def dishes_from_solution(raw_solution: Dict[str, Any],
                          keep_slots=()) -> Dict[str, list]:
-    """``{iso_date: [item_base, …]}`` — every dish a solved plan serves.
+    """``{iso_date: [item_base, …]}`` — every dish a solved plan serves, on the
+    date it was served.
 
     Fed to the SECOND meal's ``/plan`` as ``exclude_items`` so dinner does not
-    reprint lunch. The union is sent for EVERY date, not just each dish's own
-    day, because `unique_items` works inside ONE solve: lunch and dinner are two
-    separate solves, so nothing else stops Monday's lunch dal turning up at
-    Wednesday's dinner inside a single generation. The cooldown only catches it
-    once the plan is saved, which is after the damage is on screen.
+    reprint lunch. The SERVER bans every one of these dishes on every date
+    (`unique_items` works inside ONE solve, so nothing else stops Monday's lunch
+    dal turning up at Wednesday's dinner), and keeps the per-day map for what a
+    day's earlier service served: the rows the cooldown skips (no chutney twice
+    in one day) and `once_a_day_across_services` (no aloo at dinner the day
+    lunch had one).
 
     Staples are NOT filtered out here. They do not need to be: the exclusion is
     merged into `banned_by_date`, and the item-cooldown pre-filter exempts a
@@ -182,31 +183,18 @@ def dishes_from_solution(raw_solution: Dict[str, Any],
     candidate at all. One instruction, applied in one place.
     """
     keep = {str(s).strip() for s in (keep_slots or ()) if str(s).strip()}
-    dishes: set = set()
-    same_day: Dict[str, set] = {}
+    out: Dict[str, list] = {}
     for iso, day_data in (raw_solution or {}).items():
         items = day_data.get('items') if isinstance(day_data, dict) else None
         if not isinstance(items, dict):
             continue
-        for slot_id, meta in items.items():
-            base = str(slot_id).split('__')[0]
-            if base in keep:
-                continue
-            name = meta.get('item_base') or meta.get('item') if isinstance(meta, dict) else meta
-            if not name:
-                continue
-            # A side that may come back on another day (chutney, soup, papad,
-            # accompaniments) is still not served twice in ONE day: banned on
-            # its own date only (owner, 25 Nov), and the cooldown filter reads
-            # it for those rows only.
-            if base in COOLDOWN_EXEMPT_SLOTS:
-                same_day.setdefault(str(iso), set()).add(str(name))
-            else:
-                dishes.add(str(name))
-    if not dishes and not same_day:
-        return {}
-    return {str(d): sorted(dishes | same_day.get(str(d), set()))
-            for d in (raw_solution or {})}
+        names = {str(n) for slot_id, meta in items.items()
+                 if str(slot_id).split('__')[0] not in keep
+                 for n in [meta.get('item_base') or meta.get('item')
+                           if isinstance(meta, dict) else meta] if n}
+        if names:
+            out[str(iso)] = sorted(names)
+    return out
 
 
 def meal_difference(first: Dict[str, Any], second: Dict[str, Any]) -> Dict[str, Any]:

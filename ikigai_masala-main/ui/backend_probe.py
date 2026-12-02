@@ -13,22 +13,26 @@ import requests
 
 
 BACKEND_PORT_CANDIDATES = (5000, 5001, 5002, 5003, 5004)
+#: What `GET /` names itself (api/app.py `root`).
+API_NAME = 'Ikigai Masala Menu Planning API'
 
 
 def health_check(port: int) -> bool:
     """True iff ``port`` is serving *our* Flask backend.
 
     Checks status 200 *and* the well-known body shape. A foreign service
-    that happens to be on the same port must not pass this check.
+    that happens to be on the same port must not pass this check. Asks the
+    root, not /health: this runs on every rerun, /health queries Supabase,
+    and a slow Supabase sent the probe hunting for another port.
     """
     try:
-        resp = requests.get(f"http://localhost:{port}/api/v1/health", timeout=1)
+        resp = requests.get(f"http://localhost:{port}/", timeout=1)
     except (requests.ConnectionError, requests.Timeout):
         return False
     if resp.status_code != 200:
         return False
     try:
-        return resp.json().get("status") == "healthy"
+        return resp.json().get("name") == API_NAME
     except ValueError:
         return False
 

@@ -45,7 +45,7 @@ from src.menu_rules.selector_history_window_rule import SelectorHistoryWindowRul
 from src.ontology import repository
 from src.preprocessor.pool_builder import _base_slot
 from src.solver.menu_solver import SolverConfig
-from src.solver._helpers import weekday_type_for_config as _weekday_type_cfg
+from src.solver._helpers import week_number, weekday_type_for_config as _weekday_type_cfg
 
 from .constant_items import (
     _canonical_item_name, _exclusive_siblings, _resolve_constant_items,
@@ -198,7 +198,7 @@ def rules_and_skip_for_client(
         siblings = _exclusive_siblings(base)
         for d in dates:
             value = _resolve_client_constant(
-                spec, _weekday_name_fn(d), d.isocalendar()[1])
+                spec, _weekday_name_fn(d), week_number(d))
             if value is None:
                 continue
             # Sibling entries are base-level on purpose: every expansion of
@@ -596,11 +596,11 @@ def merge_excluded_items(banned, exclude_items, dates):
             d = dt.date.fromisoformat(str(date_str))
         except (ValueError, TypeError):
             continue
-        if d not in date_set:
+        # /regenerate sends `{date: {slot_id: [dish]}}` under the same key; its
+        # slot ids ('rasam', 'curd') are not dishes to ban.
+        if d not in date_set or not isinstance(items, (list, tuple, set)):
             continue
-        names = {
-            str(i).strip().lower() for i in (items or []) if str(i).strip()
-        }
+        names = {str(i).strip().lower() for i in items if str(i).strip()}
         if names:
             merged.setdefault(d, set()).update(names)
     return merged
@@ -713,9 +713,14 @@ def prepare_solver_inputs(
         meal=meal,
     )
     # A second service on the same dates: the dishes lunch has already taken
-    # are banned for dinner. Not read from history — lunch is usually not saved
-    # yet when dinner is solved, so the caller passes them.
-    banned = merge_excluded_items(banned, data.get('exclude_items'), weekday_dates)
+    # are banned for dinner, on EVERY date (Monday's lunch dal is not Wednesday's
+    # dinner). Not read from history — lunch is usually not saved yet when dinner
+    # is solved, so the caller passes them, each on the day it was served; that
+    # per-day map is kept on `cfg.excluded_today` below.
+    earlier = merge_excluded_items({}, data.get('exclude_items'), weekday_dates)
+    every = sorted(set().union(*earlier.values())) if earlier else []
+    banned = merge_excluded_items(
+        banned, {d.isoformat(): every for d in weekday_dates} if every else None, weekday_dates)
     cfg = build_solver_config(
         df, client_cfg, start_date, num_days, time_limit, weekday_dates,
         constant_items=constant_items, whole_slot_bases=whole_slot_bases,
@@ -725,7 +730,7 @@ def prepare_solver_inputs(
         combo_by_theme=MenuRuleLoader().get_client_combo_by_theme(
             client_name, getattr(client_cfg, 'counter_name', None)),
     )
-    cfg.excluded_today = merge_excluded_items({}, data.get('exclude_items'), weekday_dates)
+    cfg.excluded_today = earlier
     cfg.served_before = served
 
     return SolverInputs(

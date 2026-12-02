@@ -82,21 +82,9 @@ from .base_menu_rule import (
 from ..constants import CONST_SLOTS, REPEATABLE_SLOTS, repeatable_row
 from ..preprocessor.column_mapper import _norm_cell, _norm_str
 from .relaxations import RELAXATION
+from .soft_preference_rule import _norm_slots     # one copy of the base_slot normaliser
 
 logger = logging.getLogger(__name__)
-
-
-def _norm_slots(bs):
-    """Normalise a ``base_slot``-ish config value to a set of names, or None.
-
-    Same helper as ``soft_preference``'s, and for the same reason: a LIST that
-    falls through to a ``!=`` against a string is always true, so the rule
-    matches nothing and goes silently inert.
-    """
-    if isinstance(bs, (list, tuple, set, frozenset)):
-        out = {str(x) for x in bs if str(x).strip()}
-        return out or None
-    return {str(bs)} if bs else None
 
 
 def _has_value(col: 'pd.Series') -> 'pd.Series':

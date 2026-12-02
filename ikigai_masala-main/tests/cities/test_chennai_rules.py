@@ -96,7 +96,7 @@ class TestEveryRuleIsValidAndMatchesSomething:
         assert not bad, bad
 
     def test_the_ruleset_is_standalone(self):
-        raw = json.load(open('data/configs/city_rules/chennai.json'))
+        raw = json.load(open('customisation/rules/region/chennai.json'))
         assert 'extends' not in raw, (
             "chennai.json must not extend bangalore: a third of Bangalore's "
             "rules key on flags Chennai leaves at 0")

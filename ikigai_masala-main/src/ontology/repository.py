@@ -265,7 +265,7 @@ class OntologyRepository:
         return cached
 
     def rules_for_city(self, city) -> List[Any]:
-        """Cached base ruleset for a city — resolves `city_rules/<city>.json` and
+        """Cached base ruleset for a city — resolves `customisation/rules/region/<city>.json` and
         its ``extends`` chain, falling back to the default city. Cached per
         normalized city so clients in one city share a read-only ruleset."""
         from src.menu_rules.menu_rule_loader import MenuRuleLoader

@@ -552,9 +552,11 @@ def _call_model(payload: str) -> Optional[str]:
     if not API_KEY:
         logger.info('explain: no EXPLAIN_LLM_API_KEY set; using bullets')
         return None
+    # Four or five sentences a day: one fixed cap cut a 14-day reply off mid-JSON.
+    n_days = len(json.loads(payload).get('days') or [])
     return _post_model(SYSTEM_PROMPT,
                        [{'role': 'user', 'parts': [{'text': payload}]}],
-                       max_tokens=900, temperature=0.3, tag='explain')
+                       max_tokens=max(900, 180 * n_days), temperature=0.3, tag='explain')
 
 
 def _slim(pack: Dict[str, Any]) -> Dict[str, Any]:
@@ -619,6 +621,8 @@ def explain_plan(packs: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     by_date = {p['date']: p for p in packs}
     accepted: Dict[str, str] = {}
     for entry in days:
+        if not isinstance(entry, dict):     # model output: `days` may be a dict or a list of strings
+            continue
         date = str(entry.get('date') or '')
         prose = str(entry.get('prose') or '')
         pack = by_date.get(date)

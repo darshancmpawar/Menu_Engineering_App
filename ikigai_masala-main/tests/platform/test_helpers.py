@@ -22,6 +22,12 @@ class TestAlternatingTheme:
         assert d.isocalendar()[1] % 2 == 1
         assert resolve_alternating_theme('chinese_continental', d) == 'continental'
 
+    def test_it_still_alternates_across_iso_week_53(self):
+        """28 Dec 2026 is ISO week 53 and 4 Jan 2027 is week 1: both odd."""
+        assert {resolve_alternating_theme('chinese_continental', dt.date(2026, 12, 29)),
+                resolve_alternating_theme('chinese_continental', dt.date(2027, 1, 5))} == {
+            'chinese', 'continental'}
+
     def test_non_alternating_theme_passthrough(self):
         d = dt.date(2026, 1, 13)
         assert resolve_alternating_theme('south', d) == 'south'
@@ -100,3 +106,11 @@ class TestStripColorSuffix:
 
     def test_none(self):
         assert strip_color_suffix(None) == ''
+
+
+def test_a_reloaded_week_keeps_single_word_colours():
+    """The city lists say `yellow`, not `light_yellow`; a reloaded week lost every mark."""
+    import pandas as pd
+    from src.application.presentation import _build_item_color_lookup
+    df = pd.DataFrame({'item': ['dal_fry', 'x'], 'item_color': ['yellow', 'unknown']})
+    assert _build_item_color_lookup(df) == {'dal_fry': 'Y', 'x': ''}

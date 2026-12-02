@@ -195,8 +195,13 @@ class SelectorHistoryWindowRule(BaseMenuRule):
         # so it is overdue by definition. This is the one place `recency_by_item`
         # must NOT be read the way the freshness objective reads it, where a
         # missing dish is simply "fresh".
-        if days_since is not None and days_since < self.window_days:
-            return      # served recently enough; the ceiling governs from here
+        # Due if the window clears by the LAST planned day, not just the first:
+        # asked only of the first, a family due mid-plan waited a whole extra
+        # plan (Rippling's 10-day dosa reached 18). The ceiling's ban holds
+        # while date - served <= window, so `<=` here.
+        if (days_since is not None
+                and days_since + (dates[-1] - dates[0]).days <= self.window_days):
+            return      # not due within this plan; the ceiling governs from here
 
         # Due, and nothing to serve it with: the counter does not run the slot,
         # or every member of the family is cooled down. Degrade rather than

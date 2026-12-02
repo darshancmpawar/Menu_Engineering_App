@@ -278,3 +278,14 @@ class TestWriteEndpointHardening:
         c = api_app.app.test_client()
         assert c.get('/api/v1/clients').status_code == 200
         assert c.get('/api/v1/health').status_code in (200, 503)
+
+
+def test_each_browser_session_has_its_own_key():
+    """Every UI request comes from 127.0.0.1, so the IP is everybody."""
+    from flask import Flask
+    from api.rate_limit import _principal_key
+    app = Flask(__name__)
+    with app.test_request_context(headers={"X-Session-Id": "a"}):
+        assert _principal_key() == "session:a"
+    with app.test_request_context():
+        assert _principal_key().startswith("ip:")

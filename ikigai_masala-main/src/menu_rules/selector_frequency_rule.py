@@ -435,6 +435,26 @@ class SelectorFrequencyRule(BaseMenuRule):
     def _row_matches(self, row) -> bool:
         return self._matches(row, self._inc) and not self._matches(row, self._exc)
 
+    def pre_filter_pool(self, pool, date, base_slot, day_type, filter_context):
+        """``once_a_day_across_services``: not on a day an earlier service has
+        already served this family (owner, 1 Dec: "the day lunch has aloo we
+        don't have aloo in dinner"). Earlier dishes are looked up in this
+        service's pools; a cell left with nothing keeps its pool."""
+        if not self.config.get('once_a_day_across_services') or len(pool) == 0:
+            return pool
+        if self.base_slots is not None and base_slot not in self.base_slots:
+            return pool
+        cfg = filter_context.get('cfg')
+        earlier = (getattr(cfg, 'excluded_today', None) or {}).get(date)
+        if not earlier or not any(
+                self._row_matches(r)
+                for df in (filter_context.get('pools') or {}).values()
+                if df is not None and len(df) and 'item' in df.columns
+                for _, r in df[df['item'].isin(earlier)].iterrows()):
+            return pool
+        kept = pool[~pool.apply(self._row_matches, axis=1)]
+        return kept if len(kept) else pool
+
     def _ban_leaves_every_cell_fillable(self, day_cells) -> bool:
         """True when every cell still has a non-matching candidate to fall back
         on, so forbidding the selector cannot empty a cell."""

@@ -26,12 +26,14 @@ def _missing_meal_column(exc: BaseException) -> bool:
     Same shape as `client_config._is_missing_relation` and kept local rather
     than imported so the history layer does not depend on the client layer for
     a five-line predicate.
+
+    The message must name `meal`: the same codes come back for a missing
+    `region`, and the meal-free fallback deletes every service's rows.
     """
-    if getattr(exc, "code", None) in ("42703", "PGRST204", "PGRST205"):
-        return True
     msg = str(exc).lower()
     return "meal" in msg and (
-        "does not exist" in msg or "could not find" in msg
+        getattr(exc, "code", None) in ("42703", "PGRST204", "PGRST205")
+        or "does not exist" in msg or "could not find" in msg
         or "schema cache" in msg)
 
 
@@ -268,6 +270,19 @@ class HistoryManager:
             hm._weeks = hm._weeks[hm._weeks['client_name'] == c]
         return hm
 
+    def without_replaced(self, dates, meal=None) -> 'HistoryManager':
+        """A copy without the rows a plan replaces: its own service (*meal*;
+        every service when None) on its own *dates*. Those are not history."""
+        hm = HistoryManager()
+        hm._long = self._long
+        hm._weeks = self._weeks
+        if hm._long is not None:
+            replaced = hm._long['service_date'].isin(set(dates))
+            if meal is not None and 'meal' in hm._long.columns:
+                replaced &= hm._long['meal'] == normalize_meal(meal)
+            hm._long = hm._long[~replaced]
+        return hm
+
     # ----- Ban computation -----
 
     def banned_items_by_date(
@@ -287,13 +302,9 @@ class HistoryManager:
         saved for two days later. Rows this plan replaces are not history: its
         own service (*meal*; every service when None) on its own *dates*.
         """
-        h = self._long
+        h = self.without_replaced(dates, meal)._long
         if h is None:
             return {d: set() for d in dates}
-        replaced = h['service_date'].isin(set(dates))
-        if meal is not None and 'meal' in h.columns:
-            replaced &= h['meal'] == normalize_meal(meal)
-        h = h[~replaced]
         const_set = set(const_slots)
         out: Dict[dt.date, Set[str]] = {}
         span = dt.timedelta(days=cooldown_days)
@@ -403,7 +414,6 @@ class HistoryManager:
         dates: List[dt.date],
         ricebread_items: Set[str],
         gap_days: int = 10,
-        base_slot_fn=None,
     ) -> Dict[dt.date, bool]:
         """Return per-date flag if rice-bread was used too recently."""
         h = self._long
@@ -414,10 +424,8 @@ class HistoryManager:
             start = d - dt.timedelta(days=gap_days)
             m = (h['service_date'] >= start) & (h['service_date'] < d)
             if 'slot' in h.columns:
-                if base_slot_fn is None:
-                    m &= h['slot'] == 'bread'
-                else:
-                    m &= h['slot'].map(base_slot_fn) == 'bread'
+                # Saved as `bread__1`, `bread__2` on a counter with two breads.
+                m &= h['slot'].astype(str).str.split('__').str[0] == 'bread'
             m &= h['item_base'].isin(ricebread_items)
             out[d] = bool(m.any())
         return out

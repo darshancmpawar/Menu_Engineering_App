@@ -25,7 +25,7 @@ import re
 
 import pytest
 
-from src.menu_rules.menu_rule_loader import CLIENT_RULES_DIR
+from src.menu_rules.menu_rule_loader import CLIENT_RULES_DIR, MenuRuleLoader
 from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule
 from src.ontology.repository import OntologyRepository
 
@@ -77,7 +77,7 @@ def _staple_compositions():
         for client, block in json.loads(path.read_text()).items():
             if not isinstance(block, dict):
                 continue
-            for rule in block.get('rules', []):
+            for rule in MenuRuleLoader._parse_client_block(block)['rules']:
                 if rule.get('type') != 'slot_composition':
                     continue
                 if not _STAPLE.search(str(rule.get('_comment', ''))):
@@ -124,7 +124,7 @@ def test_every_family_exemption_still_names_a_real_rule():
     names = set()
     for path in pathlib.Path(CLIENT_RULES_DIR).glob('*.json'):
         for block in json.loads(path.read_text()).values():
-            if isinstance(block, dict):
-                names |= {r.get('name') for r in block.get('rules', [])}
+            if isinstance(block, dict):     # `use` rules count, by their own names
+                names |= {r.get('name') for r in MenuRuleLoader._parse_client_block(block)['rules']}
     missing = sorted(FAMILY_NOT_STAPLE - names)
     assert not missing, f'FAMILY_NOT_STAPLE names rules that are gone: {missing}'

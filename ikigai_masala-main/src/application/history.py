@@ -80,9 +80,11 @@ def _build_history_context(
     # selector on dates within its window of a saved occurrence, folded into
     # the same per-date ban map the item-cooldown pre-filter already applies.
     # An optional third element names ISO dates the window does not ban on.
+    # A re-plan's own saved rows are not history here either.
+    past = hm.without_replaced(weekday_dates, meal)
     for matching_items, sel_window, *skip in (selector_windows or []):
         skip = set(skip[0]) if skip else set()
-        sel_bans = hm.selector_banned_by_date(
+        sel_bans = past.selector_banned_by_date(
             [d for d in weekday_dates if d.isoformat() not in skip],
             matching_items, sel_window)
         for d, items in sel_bans.items():
@@ -91,7 +93,7 @@ def _build_history_context(
     ricebread_items = set(
         df.loc[df.get('is_rice_bread', 0) == 1, 'item'].tolist()
     ) if 'is_rice_bread' in df.columns else set()
-    rb_ban = hm.ricebread_ban_by_date(weekday_dates, ricebread_items)
+    rb_ban = past.ricebread_ban_by_date(weekday_dates, ricebread_items)
     recent_sigs = hm.recent_week_signatures(start_date)
     # Freshness map for the solver's soft variety objective: days since each
     # dish was last served. Prefers dishes served long ago (or never) so a plan
