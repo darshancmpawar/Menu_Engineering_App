@@ -408,6 +408,53 @@
         }
       },
       {
+        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name.",
+        "name": "corning_chakan_aloo_once_a_week",
+        "type": "selector_frequency",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ],
+        "selector": {
+          "any_of": [
+            {
+              "key_ingredient": "potato"
+            },
+            {
+              "name_contains": [
+                "aloo",
+                "batata",
+                "potato"
+              ]
+            }
+          ]
+        },
+        "min_per_week": 1,
+        "max_per_week": 1,
+        "once_a_day_across_services": true
+      },
+      {
+        "_comment": "Owner, 1 Dec: try to avoid the same key ingredient through the week, across veg dry and veg gravy. Soft: each repeat in a week costs, it never fails a plan.",
+        "name": "corning_chakan_key_ingredient_once_a_week",
+        "type": "soft_preference",
+        "mode": "avoid_attribute_repeat",
+        "group_by": "key_ingredient",
+        "scope": "week",
+        "priority": "medium",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ]
+      },
+      {
         "_comment": "Owner, 23 Nov ('Breakfast menu bank - Corning Chakan'): each breakfast combo is a main on the Breakfast Main row and its sides on the Accompaniments row (x3), exactly as the sheet pairs them; a blank cell where the combo has fewer sides. The sheet's plain 'chutney' is either breakfast chutney. A main is served at most once a week (unique_items), so no main repeats in a week.",
         "name": "corning_chakan_breakfast_sides_follow_the_main",
         "type": "pairing",

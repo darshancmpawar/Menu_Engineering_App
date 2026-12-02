@@ -713,9 +713,14 @@ def prepare_solver_inputs(
         meal=meal,
     )
     # A second service on the same dates: the dishes lunch has already taken
-    # are banned for dinner. Not read from history — lunch is usually not saved
-    # yet when dinner is solved, so the caller passes them.
-    banned = merge_excluded_items(banned, data.get('exclude_items'), weekday_dates)
+    # are banned for dinner, on EVERY date (Monday's lunch dal is not Wednesday's
+    # dinner). Not read from history — lunch is usually not saved yet when dinner
+    # is solved, so the caller passes them, each on the day it was served; that
+    # per-day map is kept on `cfg.excluded_today` below.
+    earlier = merge_excluded_items({}, data.get('exclude_items'), weekday_dates)
+    every = sorted(set().union(*earlier.values())) if earlier else []
+    banned = merge_excluded_items(
+        banned, {d.isoformat(): every for d in weekday_dates} if every else None, weekday_dates)
     cfg = build_solver_config(
         df, client_cfg, start_date, num_days, time_limit, weekday_dates,
         constant_items=constant_items, whole_slot_bases=whole_slot_bases,
@@ -725,7 +730,7 @@ def prepare_solver_inputs(
         combo_by_theme=MenuRuleLoader().get_client_combo_by_theme(
             client_name, getattr(client_cfg, 'counter_name', None)),
     )
-    cfg.excluded_today = merge_excluded_items({}, data.get('exclude_items'), weekday_dates)
+    cfg.excluded_today = earlier
     cfg.served_before = served
 
     return SolverInputs(

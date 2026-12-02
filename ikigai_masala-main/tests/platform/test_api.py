@@ -1363,6 +1363,29 @@ class TestTwoServicesADay:
             '(' not in x for x in (served & again)
         ), sorted(served & again)
 
+    def test_exclude_items_bans_on_every_date(
+        self, client, auth_headers, fake_supabase,
+    ):
+        """The planner sends each lunch dish on its own day; the server bans
+        all of them on every day, so Monday's lunch dish is not Tuesday's
+        dinner. Rows the cooldown skips (soup, raita ...) are the exception:
+        they only may not repeat on the same day."""
+        from src.constants import COOLDOWN_EXEMPT_SLOTS, REPEATABLE_SLOTS
+        from ui.formatters import dishes_from_solution
+        body = {'client_name': 'Rippling', 'start_date': '2026-03-23',
+                'num_days': 2, 'time_limit': 20}
+        lunch = client.post('/api/v1/plan', json=body, headers=auth_headers).get_json()
+        dinner = client.post('/api/v1/plan', json={
+            **body, 'meal': 'dinner',
+            'exclude_items': dishes_from_solution(lunch['solution'])},
+            headers=auth_headers)
+        assert dinner.status_code == 200, dinner.get_json()
+        dishes = lambda sol: {it['item_base'] for day in sol.values()
+                              for s, it in (day.get('items') or {}).items()
+                              if s.split('__')[0] not in COOLDOWN_EXEMPT_SLOTS | REPEATABLE_SLOTS
+                              and not it.get('is_pinned') and '(' not in it['item_base']}
+        assert not dishes(lunch['solution']) & dishes(dinner.get_json()['solution'])
+
     def test_a_malformed_exclusion_does_not_fail_the_solve(
         self, client, auth_headers, fake_supabase,
     ):
