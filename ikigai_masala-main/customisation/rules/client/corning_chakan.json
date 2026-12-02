@@ -10,7 +10,13 @@
       "soup",
       "bread"
     ],
-    "use": [],
+    "use": [
+      {
+        "ref": "black_dal_at_most_once_a_week",
+        "as": "corning_chakan_black_dal_weekly",
+        "_comment": "'All black dal preparations combined should be served maximum once a week.' Pune's three black dals (dal makhani, dhaba dal, maa ki dal) are one family for this purpose, which is what 'combined' means — a single rule over the flag, not one per dish."
+      }
+    ],
     "rules": [
       {
         "_comment": "'Soup should be served on Tuesday, Thursday, Saturday and Sunday.' The station stands down on the other three days, which is the half of the alternation that puts soup opposite the sweet.",
@@ -51,16 +57,6 @@
           ]
         },
         "max": 0
-      },
-      {
-        "_comment": "'All black dal preparations combined should be served maximum once a week.' Pune's three black dals (dal makhani, dhaba dal, maa ki dal) are one family for this purpose, which is what 'combined' means — a single rule over the flag, not one per dish.",
-        "name": "corning_chakan_black_dal_weekly",
-        "type": "selector_frequency",
-        "base_slot": "dal",
-        "selector": {
-          "flag": "is_black_dal"
-        },
-        "max_per_week": 1
       },
       {
         "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is.",

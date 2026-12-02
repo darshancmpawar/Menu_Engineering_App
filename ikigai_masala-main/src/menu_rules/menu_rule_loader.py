@@ -27,7 +27,7 @@ CLIENT_RULES_CONFIG_PATH = os.getenv(
 # 36 clients, which made every client edit touch the same document.
 CLIENT_RULES_DIR = os.getenv(
     'CLIENT_RULES_DIR',
-    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'client rules'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'client'),
 )
 
 # Directory holding one rules file per city (``<city>.json``). A city file may
@@ -36,7 +36,7 @@ CLIENT_RULES_DIR = os.getenv(
 # for any city without its own file.
 CITY_RULES_DIR = os.getenv(
     'CITY_RULES_DIR',
-    str(Path(__file__).resolve().parent.parent.parent / 'data' / 'configs' / 'city_rules'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'region'),
 )
 DEFAULT_CITY = 'bangalore'
 
@@ -46,7 +46,7 @@ DEFAULT_CITY = 'bangalore'
 # wording could drift and a fix to one was a fix to one.
 RULE_LIBRARY_PATH = os.getenv(
     'RULE_LIBRARY_PATH',
-    str(Path(__file__).resolve().parent.parent.parent / 'data' / 'configs' / 'rule_library.json'),
+    str(Path(__file__).resolve().parent.parent.parent / 'customisation' / 'rules' / 'common' / 'rule_library.json'),
 )
 
 from .base_menu_rule import BaseMenuRule

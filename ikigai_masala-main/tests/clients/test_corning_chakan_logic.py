@@ -129,7 +129,7 @@ def test_the_ban_reaches_every_kheer_and_payasam(pune):
     liquid, so a flag-only ban let them through."""
     import json
     from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule as S
-    rules = json.load(open('customisation/client rules/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
+    rules = json.load(open('customisation/rules/client/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
     sel = S._parse_matcher(next(r for r in rules if r['name'] == 'corning_chakan_no_liquid_sweets')['selector'])
     desserts = pune[pune['course_type'].astype(str).str.lower() == 'dessert']
     kheers = desserts[desserts['item'].str.contains('kheer|payas|phirni|firni', case=False)]
@@ -179,7 +179,7 @@ def test_a_chaat_day_has_no_salad_or_dressing_even_when_ticked(fake_supabase):
 def test_salad_and_dressing_are_off_exactly_on_the_chaat_days():
     """The chaat day is written once per slot; a test keeps them in step."""
     def days(slot):
-        return {d for r in json.load(open('customisation/client rules/corning_chakan.json',
+        return {d for r in json.load(open('customisation/rules/client/corning_chakan.json',
                                           encoding='utf-8'))[CLIENT]['rules']
                 if r.get('type') == 'slot_day_restriction' and r.get('base_slot') == slot
                 for d in r['allowed_weekdays']}
@@ -197,7 +197,7 @@ def test_the_preferred_dishes_lead(week):
 
 
 def _rule(name):
-    rules = json.load(open('customisation/client rules/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
+    rules = json.load(open('customisation/rules/client/corning_chakan.json', encoding='utf-8'))[CLIENT]['rules']
     return next(r for r in rules if r['name'] == name)
 
 

@@ -12,6 +12,11 @@
           },
           "max": 1
         }
+      },
+      {
+        "ref": "mutton_at_most_once",
+        "as": "moengage_mutton_max_1",
+        "_comment": "The within-plan half: the history window only reads saved plans, so a single long horizon could otherwise place mutton on two of its own days."
       }
     ],
     "rules": [
@@ -36,16 +41,6 @@
           "primary_protein": "mutton"
         },
         "window_days": 30
-      },
-      {
-        "_comment": "The within-plan half: the history window only reads saved plans, so a single long horizon could otherwise place mutton on two of its own days.",
-        "name": "moengage_mutton_max_1",
-        "type": "selector_frequency",
-        "base_slot": "nonveg_main",
-        "selector": {
-          "primary_protein": "mutton"
-        },
-        "max": 1
       },
       {
         "_comment": "Bisi bele bath by name — it is a dish, not an ingredient.",

@@ -51,7 +51,7 @@ RIPPLING = {
                         'welcome_drink': 1},
     }],
 }
-_RULES = Path(__file__).resolve().parents[2] / 'customisation' / 'client rules' / 'rippling.json'
+_RULES = Path(__file__).resolve().parents[2] / 'customisation' / 'rules' / 'client' / 'rippling.json'
 WEEK = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 
 

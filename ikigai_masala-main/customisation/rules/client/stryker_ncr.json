@@ -8,19 +8,24 @@
       {
         "ref": "egg_dish_once_a_week",
         "as": "strykerncr_egg_curry_1x"
+      },
+      {
+        "ref": "paneer_gravy_two_days",
+        "as": "strykerncr_paneer_gravy_2x",
+        "_comment": "Two paneer gravies a week."
+      },
+      {
+        "ref": "flavoured_rice_not_on_tuesday",
+        "as": "strykerncr_flavour_rice_no_tue",
+        "_comment": "Flavour rice on the days white rice is not served: Mon/Wed/Thu/Fri."
+      },
+      {
+        "ref": "white_rice_only_on_tuesday",
+        "as": "strykerncr_white_rice_tue",
+        "_comment": "White rice (const steamed-rice slot) only on Tuesday; flavour rice is blank that day."
       }
     ],
     "rules": [
-      {
-        "_comment": "Two paneer gravies a week.",
-        "name": "strykerncr_paneer_gravy_2x",
-        "type": "selector_frequency",
-        "base_slot": "veg_gravy",
-        "selector": {
-          "primary_protein": "paneer"
-        },
-        "exact": 2
-      },
       {
         "_comment": "One kofta gravy a week.",
         "name": "strykerncr_kofta_gravy_1x",
@@ -88,27 +93,6 @@
         "exclude": {
           "flag": "is_fish_dish"
         }
-      },
-      {
-        "_comment": "Flavour rice on the days white rice is not served: Mon/Wed/Thu/Fri.",
-        "name": "strykerncr_flavour_rice_no_tue",
-        "type": "slot_day_restriction",
-        "base_slot": "rice",
-        "allowed_weekdays": [
-          "mon",
-          "wed",
-          "thu",
-          "fri"
-        ]
-      },
-      {
-        "_comment": "White rice (const steamed-rice slot) only on Tuesday; flavour rice is blank that day.",
-        "name": "strykerncr_white_rice_tue",
-        "type": "slot_day_restriction",
-        "base_slot": "white_rice",
-        "allowed_weekdays": [
-          "tue"
-        ]
       },
       {
         "_comment": "Green salad is pinned daily in salad 1 (a multi-slot expansion, so the pin is a solved cell, not a whole-slot stamp). Mark it repeatable so unique_items allows the same dish every day.",

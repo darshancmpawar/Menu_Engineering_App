@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).parent.parent.parent
 
 # Each city serves a different item list, so the ontology is selected per client
 # from ``clients.city`` — mirroring how the RULES are already resolved per city
-# (src.menu_rules.menu_rule_loader.load_for_city + data/configs/city_rules/).
+# (src.menu_rules.menu_rule_loader.load_for_city + customisation/rules/region/).
 # Layout is the same convention: one file per city, named after the city slug.
 CITY_ITEMS_DIR = Path(os.getenv(
     'CITY_ITEMS_DIR', str(BASE_DIR / 'data/raw/city_items')

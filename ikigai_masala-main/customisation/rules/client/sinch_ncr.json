@@ -2,6 +2,13 @@
   "Sinch NCR": {
     "_comment": "NCR site 'Sinch' (city NCR). Logics from the client sheet + the two sample weeks. Bread is tawa roti daily (constant). Rice split: flavour rice Mon/Wed, white rice (the const 'white_rice' slot) Tue/Thu/Fri — so exactly one carb each day and never both. Raita (curd_side) Mon/Fri only; welcome drink Tue/Thu only; starter Wednesday only and chaats only (the last two rules are inert until a starter category, count 1, is added to this counter in the editor). The Tue/Wed/Thu drink in the sample 'Curd Prep' row is not a curd_side dish and is out of clean scope.",
     "disable": [],
+    "use": [
+      {
+        "ref": "paneer_gravy_one_day",
+        "as": "sinchncr_paneer_1x",
+        "_comment": "Paneer once a week (in the veg gravy)."
+      }
+    ],
     "rules": [
       {
         "_comment": "Chicken three times a week (Mon/Wed/Fri); egg curry twice a week (Tue/Thu).",
@@ -51,16 +58,6 @@
             }
           ]
         }
-      },
-      {
-        "_comment": "Paneer once a week (in the veg gravy).",
-        "name": "sinchncr_paneer_1x",
-        "type": "selector_frequency",
-        "base_slot": "veg_gravy",
-        "selector": {
-          "primary_protein": "paneer"
-        },
-        "exact": 1
       },
       {
         "_comment": "Flavour rice only Mon and Wed.",

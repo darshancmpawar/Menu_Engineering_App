@@ -32,7 +32,7 @@ import pytest
 from ui.formatters import dishes_from_solution, shared_items_from_solution
 
 CLIENT_RULES = (pathlib.Path(__file__).resolve().parents[2]
-                / 'customisation' / 'client rules')
+                / 'customisation' / 'rules' / 'client')
 
 
 def _sol(by_date):

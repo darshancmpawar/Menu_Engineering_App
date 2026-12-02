@@ -370,7 +370,7 @@ rule looks exactly like one that found nothing.
 ## Menu rules
 
 Defined in `src/menu_rules/`, wired up from `data/configs/indian_menu_rules.json`.
-Per-client overrides live in `customisation/client rules/<slug>.json`.
+Per-client overrides live in `customisation/rules/client/<slug>.json`.
 
 ### Generic rules
 
@@ -394,7 +394,7 @@ Per-client overrides live in `customisation/client rules/<slug>.json`.
 
 ### Per-client rules
 
-Stored per client in `customisation/client rules/<slug>.json`, loaded fresh on every request:
+Stored per client in `customisation/rules/client/<slug>.json`, loaded fresh on every request:
 
 | Rule | Kind | Role |
 |---|---|---|

@@ -184,7 +184,7 @@ class TestTheShippedRulesMigrated:
     def test_the_biryani_cap_is_per_week_in_every_city(self):
         import json
         from pathlib import Path
-        root = Path(__file__).resolve().parents[2] / "data" / "configs" / "city_rules"
+        root = Path(__file__).resolve().parents[2] / "customisation" / "rules" / "region"
         seen = 0
         for p in sorted(root.glob("*.json")):
             for r in json.loads(p.read_text(encoding="utf-8")).get("rules", []):

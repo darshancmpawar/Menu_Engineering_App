@@ -24,6 +24,11 @@
             "flag": "is_fish_dish"
           }
         }
+      },
+      {
+        "ref": "mutton_at_most_once",
+        "as": "stripe_mutton_max_1",
+        "_comment": "The within-plan half: at most one mutton day in a single horizon. The history window only reads saved plans, so without this a 10-day plan could place mutton on two of its own days and never consult history."
       }
     ],
     "rules": [
@@ -36,16 +41,6 @@
           "primary_protein": "mutton"
         },
         "window_days": 15
-      },
-      {
-        "_comment": "The within-plan half: at most one mutton day in a single horizon. The history window only reads saved plans, so without this a 10-day plan could place mutton on two of its own days and never consult history.",
-        "name": "stripe_mutton_max_1",
-        "type": "selector_frequency",
-        "base_slot": "nonveg_main",
-        "selector": {
-          "primary_protein": "mutton"
-        },
-        "max": 1
       }
     ],
     "constant_items": {}

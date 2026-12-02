@@ -40,7 +40,7 @@ from src.constants import DEFAULT_ITEM_COOLDOWN_DAYS
 from src.history.history_manager import HistoryManager
 
 CITY_RULES = (pathlib.Path(__file__).resolve().parents[2]
-              / 'data' / 'configs' / 'city_rules')
+              / 'customisation' / 'rules' / 'region')
 PLAN_DAY = dt.date(2026, 11, 2)
 
 

@@ -26,25 +26,25 @@ _CITY_RULE_COUNT = 67
 
 class TestMenuRuleLoader:
     def test_load_from_json_file(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         assert len(rules) == _CITY_RULE_COUNT
 
     def test_all_rules_are_base_menu_rule(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert isinstance(rule, BaseMenuRule)
 
     def test_all_rules_have_rule_type(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert rule.rule_type is not None
             assert isinstance(rule.rule_type, MenuRuleType)
 
     def test_all_rules_validate(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         for rule in rules:
             assert rule.validate_config() is True
@@ -70,7 +70,7 @@ class TestMenuRuleLoader:
         assert len(rules) == 0
 
     def test_get_rules_by_type(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         loader.load_from_file()
         # The broad `premium` rule (per-day + weekly cap) was retired per the
         # Bangalore rulebook (§5, rules 45-46) in favour of two slot-specific
@@ -83,7 +83,7 @@ class TestMenuRuleLoader:
         assert all(r.exact == 1 for r in premium_exact)
 
     def test_get_enabled_rules_returns_all(self):
-        loader = MenuRuleLoader('data/configs/city_rules/bangalore.json')
+        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
         enabled = loader.get_enabled_rules()
         assert len(enabled) == len(rules)
@@ -309,7 +309,7 @@ class TestCityRules:
         standalone for a different reason than Pune's: not a rival rulebook but
         an item list that leaves a third of Bangalore's selectors matching
         nothing — every welcome-drink rule among them."""
-        raw = json.load(open(f'data/configs/city_rules/{city.lower()}.json'))
+        raw = json.load(open(f'customisation/rules/region/{city.lower()}.json'))
         assert 'extends' not in raw
         rules = MenuRuleLoader().load_for_city(city)
         assert 0 < len(rules) < _CITY_RULE_COUNT
@@ -375,7 +375,7 @@ class TestCityRules:
 
 
 class TestPerClientRuleFiles:
-    """One file per client (`customisation/client rules/<slug>.json`).
+    """One file per client (`customisation/rules/client/<slug>.json`).
 
     The single `client_rules.json` had grown to 2,453 lines across 36 clients,
     so every client edit touched the same document. The loader now reads the

@@ -131,7 +131,7 @@ without them falls back to the default city (`bangalore`) for that half.
    *every* mandatory slot, which is right for a whole-product list and wrong for
    a city that serves no non-veg station.
 
-2. **Ruleset** → `data/configs/city_rules/<slug>.json`. Either standalone or
+2. **Ruleset** → `customisation/rules/region/<slug>.json`. Either standalone or
    `"extends": "<other city>"` with `disable` + same-name overrides.
 
 3. Set `clients.city` on the client (the editor's step 1). Nothing else changes:
@@ -190,9 +190,11 @@ ikigai_masala-main/
 ├── ui/                       API client (with retry) + formatters
 ├── data/
 │   ├── raw/city_items/<city>.xlsx   one item list per city + ontology_categories.json
-│   ├── configs/city_rules/<city>.json  one ruleset per city
-│   └── configs/rule_library.json    reusable rule bodies clients reference by name
-├── customisation/            Streamlit editor UIs + client rules/<slug>.json, one per client
+│   └── configs/seasonal_bans/       seasonal vegetable bans
+├── customisation/            Streamlit editor UIs + every rule file:
+│   └── rules/region/<city>.json     one ruleset per city
+│       rules/common/rule_library.json  rules several clients share, used by name
+│       rules/client/<slug>.json     one per client
 ├── scripts/                  Supabase SQL only
 ├── tests/                    Pytest suite
 ├── docs/                     setup, architecture, api, operations

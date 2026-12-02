@@ -8,7 +8,7 @@ the host. PR CI skips it by default; the nightly / manual workflow
 runs it.
 
 What it proves that the unit tests don't:
-  * The real rule config in ``data/configs/city_rules/bangalore.json``
+  * The real rule config in ``customisation/rules/region/bangalore.json``
     loads without warnings.
   * Those rules, together, produce a feasible plan on the bundled
     ontology — no silent pool exhaustion, no INFEASIBLE from conflicting

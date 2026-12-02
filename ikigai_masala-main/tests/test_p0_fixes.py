@@ -620,7 +620,7 @@ class TestPerCounterScoping:
     def test_real_config_scopes_the_lt_biryani_cap(self):
         """The shipped L&T entry must apply only to its non-veg counter."""
         # Through the loader: the rules are one file per client under
-        # customisation/client rules/ now, and the loader is the only place that
+        # customisation/rules/client/ now, and the loader is the only place that
         # knows how they are assembled.
         blob = MenuRuleLoader._read_client_blob()
         block = blob.get('L&T')
@@ -938,7 +938,7 @@ class TestCompositionSlotCountGate:
 
     def test_shipped_ruleset_uses_the_range_form(self):
         """The base ruleset must not regress to the exact gate."""
-        rules = MenuRuleLoader('data/configs/city_rules/bangalore.json').load_from_file()
+        rules = MenuRuleLoader('customisation/rules/region/bangalore.json').load_from_file()
         comps = [r for r in rules if isinstance(r, SlotCompositionRule)]
         assert comps, 'no slot_composition rules in the base ruleset'
         for r in comps:
@@ -984,7 +984,7 @@ class TestFiveDishNonvegStation:
     2-dish pair (the pair is capped at 4 so exactly one composes a counter)."""
 
     def _comps(self):
-        rules = MenuRuleLoader('data/configs/city_rules/bangalore.json').load_from_file()
+        rules = MenuRuleLoader('customisation/rules/region/bangalore.json').load_from_file()
         return {r.name: r for r in rules if isinstance(r, SlotCompositionRule)}
 
     def test_five_dish_rule_exists_with_the_expected_components(self):
@@ -1066,7 +1066,7 @@ class TestAllowedDayTypes:
         assert rule._ban_leaves_every_cell_fillable([has_alt])
 
     def test_shipped_rule_restricts_biryani_to_biryani_days(self):
-        rules = MenuRuleLoader('data/configs/city_rules/bangalore.json').load_from_file()
+        rules = MenuRuleLoader('customisation/rules/region/bangalore.json').load_from_file()
         rule = next(r for r in rules if r.name == 'nonveg_biryani_one_per_day')
         assert rule.allowed_day_types == {'biryani'}
         assert rule.daily_max == 1
@@ -1586,7 +1586,7 @@ class TestResolvedSampleConflicts:
 
     def _entry(self, client):
         # Reads through the loader rather than a fixed path: the rules moved to
-        # one file per client under customisation/client rules/, and the loader is the
+        # one file per client under customisation/rules/client/, and the loader is the
         # single place that knows how they are assembled.
         from src.menu_rules.menu_rule_loader import MenuRuleLoader
         return MenuRuleLoader._read_client_blob()[client]
@@ -1619,7 +1619,7 @@ class TestFiveDishRolesAreDistinct:
     """
 
     def _rule(self):
-        rules = MenuRuleLoader('data/configs/city_rules/bangalore.json').load_from_file()
+        rules = MenuRuleLoader('customisation/rules/region/bangalore.json').load_from_file()
         return next(r for r in rules if r.name == 'nonveg_main_five_dish')
 
     def test_five_components(self):

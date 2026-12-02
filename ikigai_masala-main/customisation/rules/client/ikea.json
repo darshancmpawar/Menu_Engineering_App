@@ -1,0 +1,33 @@
+{
+  "Ikea": {
+    "disable": [
+      "nonveg_main_daily_pair"
+    ],
+    "use": [
+      {
+        "ref": "paneer_twice_a_week",
+        "as": "ikea_paneer_exact_2"
+      },
+      {
+        "ref": "flavoured_rice_mon_wed_fri",
+        "as": "ikea_flavoured_rice_mwf"
+      },
+      {
+        "ref": "white_rice_tue_thu",
+        "as": "ikea_white_rice_tue_thu"
+      }
+    ],
+    "rules": [
+      {
+        "name": "ikea_no_egg_nonveg",
+        "type": "ingredient_ban",
+        "ingredients": [
+          "egg"
+        ]
+      }
+    ],
+    "constant_items": {
+      "salad": "green salad"
+    }
+  }
+}

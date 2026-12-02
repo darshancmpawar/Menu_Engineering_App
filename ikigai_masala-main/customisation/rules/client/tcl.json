@@ -14,25 +14,14 @@
       {
         "ref": "bread_chapati_only",
         "as": "tcl_bread_is_chapati_daily"
+      },
+      {
+        "ref": "dal_is_a_kootu",
+        "as": "tcl_dal_is_a_kootu",
+        "_comment": "'in dal need to give only Kootu item'. Chennai's kootus are `sub_category = kootu` and — as of the deleted chennai_client_pools step — `course_type = dal`, which is the position the client's own grid puts them in. A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20)."
       }
     ],
     "rules": [
-      {
-        "_comment": "'in dal need to give only Kootu item'. Chennai's kootus are `sub_category = kootu` and — as of the deleted chennai_client_pools step — `course_type = dal`, which is the position the client's own grid puts them in. A one-slot component with count 1 IS 'this slot must be a matching dish' (note 20).",
-        "name": "tcl_dal_is_a_kootu",
-        "type": "slot_composition",
-        "base_slot": "dal",
-        "min_slot_count": 1,
-        "max_slot_count": 1,
-        "components": [
-          {
-            "selector": {
-              "sub_category": "kootu"
-            },
-            "count": 1
-          }
-        ]
-      },
       {
         "_comment": "'2 flavoured rice one will be biryani daily and other will be south flavoured rice'. The two components must not be satisfiable by ONE dish, or the second cell goes free: six of Chennai's veg biryanis are `cuisine_family = south_indian`, so a plain 'south' selector would be met by the biryani itself. The south side therefore selects the three non-biryani south rice sub_categories (`south_one_pot_rice`, `south_rice_bath`, `south_veg_pulao` — 29 rows, none of them a biryani).",
         "name": "tcl_rice_is_a_biryani_and_a_south_rice",

@@ -12,35 +12,19 @@
       {
         "ref": "plain_chapati_is_a_staple",
         "as": "citrix_plain_chapati_is_a_staple"
+      },
+      {
+        "ref": "welcome_drink_is_buttermilk",
+        "as": "citrix_welcome_drink_is_buttermilk",
+        "_comment": "'Welcome drink will be buttermilk only.' A one-slot composition component IS 'this slot must be a matching dish' (docs/repo_map.md note 20). Bangalore carries 10 buttermilks, which is fewer than the ~20 distinct dishes a daily slot needs inside the 20-day cooldown window — hence the staple declaration below, without which the slot has nothing legal from week three."
+      },
+      {
+        "ref": "buttermilk_may_recur_across_weeks",
+        "as": "citrix_buttermilk_may_recur_across_weeks",
+        "_comment": "10 distinct buttermilks cannot fill a daily slot across a 20-day no-repeat window, so the history ban has to stand down — but `scope: cooldown` keeps `unique_items`, so the week still serves five different buttermilks and a repeat only comes once every distinct one has been used (docs/repo_map.md note 11's treatment, per client). Under the default `both` scope the solver was free to pour the same tempered buttermilk on Monday and Thursday while eight others went unused."
       }
     ],
     "rules": [
-      {
-        "_comment": "'Welcome drink will be buttermilk only.' A one-slot composition component IS 'this slot must be a matching dish' (docs/repo_map.md note 20). Bangalore carries 10 buttermilks, which is fewer than the ~20 distinct dishes a daily slot needs inside the 20-day cooldown window — hence the staple declaration below, without which the slot has nothing legal from week three.",
-        "name": "citrix_welcome_drink_is_buttermilk",
-        "type": "slot_composition",
-        "base_slot": "welcome_drink",
-        "min_slot_count": 1,
-        "max_slot_count": 1,
-        "components": [
-          {
-            "selector": {
-              "flag": "is_buttermilk"
-            },
-            "count": 1
-          }
-        ]
-      },
-      {
-        "_comment": "10 distinct buttermilks cannot fill a daily slot across a 20-day no-repeat window, so the history ban has to stand down — but `scope: cooldown` keeps `unique_items`, so the week still serves five different buttermilks and a repeat only comes once every distinct one has been used (docs/repo_map.md note 11's treatment, per client). Under the default `both` scope the solver was free to pour the same tempered buttermilk on Monday and Thursday while eight others went unused.",
-        "name": "citrix_buttermilk_may_recur_across_weeks",
-        "type": "repeatable_items",
-        "base_slot": "welcome_drink",
-        "scope": "cooldown",
-        "selector": {
-          "flag": "is_buttermilk"
-        }
-      },
       {
         "_comment": "'If veg gravy is north then veg dry should be north.' SOFT: the client's own instruction was 'if I give south I can use north fallback', so a day whose veg dry can only be South pulls the gravy South rather than failing.",
         "name": "citrix_veg_gravy_and_veg_dry_same_region",
@@ -146,27 +130,6 @@
           "biryani"
         ],
         "max_per_week": 1
-      },
-      {
-        "_comment": "'The region should alternate from south and north, should not be the same on 2 continuous days for flavour rice, veg gravy and veg dry.' Six rules — one per (slot, region) — because `avoid_consecutive` penalises ONE selector repeating on adjacent days, and a base_slot list would instead read a north rice on Monday beside a north gravy on Tuesday as the repeat. Written out rather than shelved: the rule library is for bodies a SECOND client needs.",
-        "name": "citrix_rice_north_not_two_days_running",
-        "type": "soft_preference",
-        "mode": "avoid_consecutive",
-        "priority": "medium",
-        "base_slot": "rice",
-        "selector": {
-          "cuisine_family": "north_indian"
-        }
-      },
-      {
-        "name": "citrix_rice_south_not_two_days_running",
-        "type": "soft_preference",
-        "mode": "avoid_consecutive",
-        "priority": "medium",
-        "base_slot": "rice",
-        "selector": {
-          "cuisine_family": "south_indian"
-        }
       },
       {
         "name": "citrix_veg_gravy_north_not_two_days_running",

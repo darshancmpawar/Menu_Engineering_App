@@ -33,7 +33,7 @@ from src.menu_rules.menu_rule_loader import MenuRuleLoader
 from src.ontology.paths import city_excel_path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "customisation" / "client rules" / "bakertilly.json"
+CONFIG = ROOT / "customisation" / "rules" / "client" / "bakertilly.json"
 
 NONVEG_RULE = "bakertilly_second_nonveg_on_the_biryani_day_only"
 GRAVY_RULE = "bakertilly_veg_gravy_from_the_named_families_daily"

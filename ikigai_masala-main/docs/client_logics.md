@@ -13,13 +13,13 @@ concrete things: a rule that does not exist yet, a rule that exists but is not
 wired to this client, or missing ontology data.
 
 **Scope:** Bangalore only. Every client here draws from
-`data/raw/city_items/bangalore.xlsx` under `data/configs/city_rules/bangalore.json`.
+`data/raw/city_items/bangalore.xlsx` under `customisation/rules/region/bangalore.json`.
 Pune is a separate item list and a separate ruleset —
 see [`pune_rulebook.md`](pune_rulebook.md) for the city rules and
 [`pune_client_logic.md`](pune_client_logic.md) for its clients.
 
 **Status is a first-pass reading of the config, not a verified outcome.** A row
-marked DONE means a matching rule exists in `customisation/client rules/<slug>.json` (or
+marked DONE means a matching rule exists in `customisation/rules/client/<slug>.json` (or
 the city baseline covers it) — it does not yet mean a generated menu was checked
 against it. Confirm against a real week per client, then promote the row.
 
@@ -923,7 +923,7 @@ Entry exists but is empty.
 ### Rippling
 One counter, lunch and dinner sessions. Source: the client's requirement sheet
 (T1–T5, November 2026) and the earlier chat asks. File:
-`customisation/client rules/rippling.json`. Live row (16 Nov): themes Mon/Tue mix,
+`customisation/rules/client/rippling.json`. Live row (16 Nov): themes Mon/Tue mix,
 Wed biryani, Thu chinese, Fri north.
 
 | Requirement | Status | Mechanism |

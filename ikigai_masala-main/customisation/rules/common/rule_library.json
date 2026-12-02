@@ -20,8 +20,9 @@
     "week' in four, 'plain chapati twice a week' in three. Each copy is a place",
     "the wording can drift, and a fix to one is a fix to one.",
     "",
-    "A component is only worth adding when a SECOND client needs it. One client",
-    "with an unusual requirement writes an ordinary rule in its own file."
+    "A rule lives here once a SECOND client (or counter) needs it; one client",
+    "with an unusual requirement writes an ordinary rule in its own file. A test",
+    "(TestEachRuleIsWrittenOnce) fails when the same rule is written twice."
   ],
 
   "paneer_once_a_week": {
@@ -242,5 +243,174 @@
       {"flag": "is_nonveg_dry"}, {"flag": "is_tandoor_nonveg_dry"}
     ]},
     "min": 1
+  },
+
+  "paneer_exactly_two_days": {
+    "_doc": "Paneer on exactly two days, anywhere on the counter.",
+    "type": "selector_frequency",
+    "selector": {"primary_protein": "paneer"},
+    "exact": 2
+  },
+
+  "curd_side_is_a_raita": {
+    "_doc": "The curd side is always a raita.",
+    "type": "slot_composition",
+    "base_slot": "curd_side",
+    "min_slot_count": 1,
+    "components": [{"selector": {"flag": "is_raita"}, "count": 1}]
+  },
+
+  "flavoured_rice_not_on_tuesday": {
+    "_doc": "Flavoured rice on Mon, Wed, Thu and Fri, not Tuesday.",
+    "type": "slot_day_restriction",
+    "base_slot": "rice",
+    "allowed_weekdays": ["mon", "wed", "thu", "fri"]
+  },
+
+  "white_rice_only_on_tuesday": {
+    "_doc": "White rice is served on Tuesday only.",
+    "type": "slot_day_restriction",
+    "base_slot": "white_rice",
+    "allowed_weekdays": ["tue"]
+  },
+
+  "welcome_drink_is_buttermilk": {
+    "_doc": "The welcome drink is a buttermilk every day.",
+    "type": "slot_composition",
+    "base_slot": "welcome_drink",
+    "min_slot_count": 1,
+    "max_slot_count": 1,
+    "components": [{"selector": {"flag": "is_buttermilk"}, "count": 1}]
+  },
+
+  "buttermilk_may_recur_across_weeks": {
+    "_doc": "A buttermilk welcome drink may come back in later weeks (no cooldown).",
+    "type": "repeatable_items",
+    "base_slot": "welcome_drink",
+    "scope": "cooldown",
+    "selector": {"flag": "is_buttermilk"}
+  },
+
+  "flavoured_rice_mon_wed_fri": {
+    "_doc": "Flavoured rice on Mon, Wed and Fri only.",
+    "type": "slot_day_restriction",
+    "base_slot": "rice",
+    "allowed_weekdays": ["mon", "wed", "fri"]
+  },
+
+  "white_rice_tue_thu": {
+    "_doc": "White rice on Tue and Thu only.",
+    "type": "slot_day_restriction",
+    "base_slot": "white_rice",
+    "allowed_weekdays": ["tue", "thu"]
+  },
+
+  "paneer_gravy_two_days": {
+    "_doc": "A paneer veg gravy on exactly two days.",
+    "type": "selector_frequency",
+    "base_slot": "veg_gravy",
+    "selector": {"primary_protein": "paneer"},
+    "exact": 2
+  },
+
+  "black_dal_at_most_once_a_week": {
+    "_doc": "Black dal at most once a calendar week.",
+    "type": "selector_frequency",
+    "base_slot": "dal",
+    "selector": {"flag": "is_black_dal"},
+    "max_per_week": 1
+  },
+
+  "theme_filter_spares_everyday_slots": {
+    "_doc": "Overrides the city's theme_cuisine_filter: these slots keep their usual dishes on a themed day.",
+    "type": "theme_slot_filter",
+    "exempt_slots": ["dal", "salad", "soup", "healthy_rice", "rice", "sambar", "rasam", "curd", "curd_side", "curd_rice", "dessert", "bread", "veg_dry", "nonveg_main"]
+  },
+
+  "dal_is_a_kootu": {
+    "_doc": "The dal is a kootu.",
+    "type": "slot_composition",
+    "base_slot": "dal",
+    "min_slot_count": 1,
+    "max_slot_count": 1,
+    "components": [{"selector": {"sub_category": "kootu"}, "count": 1}]
+  },
+
+  "dal_tue_thu": {
+    "_doc": "Dal on Tue and Thu only.",
+    "type": "slot_day_restriction",
+    "base_slot": "dal",
+    "allowed_weekdays": ["tue", "thu"]
+  },
+
+  "veg_dry_mon_wed_fri": {
+    "_doc": "Veg dry on Mon, Wed and Fri only.",
+    "type": "slot_day_restriction",
+    "base_slot": "veg_dry",
+    "allowed_weekdays": ["mon", "wed", "fri"]
+  },
+
+  "nonveg_egg_mon_wed_else_chicken": {
+    "_doc": "Non-veg is an egg gravy on Mon and Wed and a chicken gravy on the other days.",
+    "type": "slot_composition",
+    "base_slot": "nonveg_main",
+    "min_slot_count": 1,
+    "max_slot_count": 1,
+    "components_by_weekday": {"mon": [{"selector": {"all_of": [{"flag": "is_egg_dish"}, {"flag": "is_nonveg_gravy"}]}, "count": 1}], "wed": [{"selector": {"all_of": [{"flag": "is_egg_dish"}, {"flag": "is_nonveg_gravy"}]}, "count": 1}], "tue": [{"selector": {"any_flag": ["is_north_chicken_gravy", "is_south_chicken_gravy"]}, "count": 1}], "thu": [{"selector": {"any_flag": ["is_north_chicken_gravy", "is_south_chicken_gravy"]}, "count": 1}], "fri": [{"selector": {"any_flag": ["is_north_chicken_gravy", "is_south_chicken_gravy"]}, "count": 1}]}
+  },
+
+  "mutton_at_most_once": {
+    "_doc": "At most one mutton dish in the plan.",
+    "type": "selector_frequency",
+    "base_slot": "nonveg_main",
+    "selector": {"primary_protein": "mutton"},
+    "max": 1
+  },
+
+  "paneer_gravy_one_day": {
+    "_doc": "A paneer veg gravy on exactly one day.",
+    "type": "selector_frequency",
+    "base_slot": "veg_gravy",
+    "selector": {"primary_protein": "paneer"},
+    "exact": 1
+  },
+
+  "no_mushroom": {
+    "_doc": "No mushroom in any dish.",
+    "type": "ingredient_ban",
+    "ingredients": ["mushroom"]
+  },
+
+  "liquid_rice_once_a_week": {
+    "_doc": "One liquid rice (khichdi and the like) each calendar week.",
+    "type": "selector_frequency",
+    "base_slot": "rice",
+    "selector": {"flag": "is_liquid_rice"},
+    "min_per_week": 1,
+    "max_per_week": 1
+  },
+
+  "tekion_nonveg_by_weekday": {
+    "_doc": "Tekion's non-veg by weekday (both sites).",
+    "type": "slot_composition",
+    "base_slot": "nonveg_main",
+    "min_slot_count": 1,
+    "components_by_weekday": {"mon": [{"selector": {"any_flag": ["is_north_chicken_gravy", "is_south_chicken_gravy"]}, "exclude": {"flag": "is_egg_dish"}, "count": 1}], "wed": [{"selector": {"any_flag": ["is_north_chicken_gravy", "is_south_chicken_gravy"]}, "exclude": {"flag": "is_egg_dish"}, "count": 1}], "fri": [{"selector": {"flag": "is_nonveg_biryani"}, "count": 1}]}
+  },
+
+  "paneer_gravy_on_wednesday": {
+    "_doc": "A paneer gravy on Wednesday.",
+    "type": "slot_composition",
+    "base_slot": "veg_gravy",
+    "min_slot_count": 1,
+    "components_by_weekday": {"wed": [{"selector": {"flag": "is_paneer_gravy"}, "count": 1}]}
+  },
+
+  "khichdi_on_thursday": {
+    "_doc": "A liquid rice (khichdi) on Thursday.",
+    "type": "slot_composition",
+    "base_slot": "rice",
+    "min_slot_count": 1,
+    "components_by_weekday": {"thu": [{"selector": {"flag": "is_liquid_rice"}, "count": 1}]}
   }
 }

@@ -8,12 +8,12 @@ clients are in [`client_logics.md`](client_logics.md).
 nine stated rules. Scope is **lunch**.
 
 **Implementation:** the `"Amadeus Pune"` entry in
-`customisation/client rules/<slug>.json`. Asserted end to end by
+`customisation/rules/client/<slug>.json`. Asserted end to end by
 `tests/test_pune_client_logic.py`.
 
 **The other Pune sites** — Corning Chakan, PhonePe and ChrysCapital Advisors —
 are not transcribed here. Each rule's own `_comment` in
-`customisation/client rules/<slug>.json` carries the client's sentence and why it
+`customisation/rules/client/<slug>.json` carries the client's sentence and why it
 is wired the way it is, and a second copy in a doc is a second thing to keep in
 step (which is the argument that retired the generated rules index). What the
 two newest sites still NEED — a `working_days` column, four more slots on

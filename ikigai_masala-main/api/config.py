@@ -40,7 +40,7 @@ from src.ontology.paths import (  # noqa: E402,F401
 # constant is kept as the single-file default for any non-city caller.
 MENU_RULES_CONFIG_PATH = os.getenv(
     'MENU_RULES_CONFIG_PATH',
-    str(BASE_DIR / 'data/configs/city_rules/bangalore.json')
+    str(BASE_DIR / 'customisation/rules/region/bangalore.json')
 )
 
 # CLIENT_RULES_CONFIG_PATH now lives in src.menu_rules.menu_rule_loader so the

@@ -18,7 +18,7 @@ Declared categories (`ontology_categories.json`): welcome_drink, soup, salad,
 bread, rice, veg_dry, veg_gravy, starter, dal, dessert, healthy_rice, curd_side,
 nonveg_main. No rasam/sambar — see corrections below.
 
-Ruleset: `configs/city_rules/ncr.json` `extends` Bangalore and adds one
+Ruleset: `customisation/rules/region/ncr.json` `extends` Bangalore and adds one
 ## Data corrections applied
 
 Every correction is an idempotent script with a test, run in this order after the
@@ -175,7 +175,7 @@ The client's `Site_Specific_Menu_items_logic` workbook carries per-site rules fo
 five NCR sites, and a later rulebook added Carelon, Corning and SAEL. Sheet → client-name mapping (they differ): `Stryker Sector 59` →
 **Stryker NCR**, `Seimens` → **Siemens**, `Airtel Plot 5` → **Airtel Noida**,
 `Sinch` → **Sinch NCR**, `Junglee` → **Junglee Games**. Encoded in
-`customisation/client rules/<slug>.json`, tested in `tests/test_ncr_client_logic.py`:
+`customisation/rules/client/<slug>.json`, tested in `tests/test_ncr_client_logic.py`:
 
 | Client | Encoded (lunch) | Deferred / out of scope |
 |---|---|---|
