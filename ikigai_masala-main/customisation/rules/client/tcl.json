@@ -8,7 +8,8 @@
     "disable": [
       "mixedveg_pulao_biryani_weekly",
       "kootu_twice_weekly",
-      "salad_is_not_a_kuzhambu"
+      "salad_is_not_a_kuzhambu",
+      "nonveg_biryani_weekly"
     ],
     "use": [
       {

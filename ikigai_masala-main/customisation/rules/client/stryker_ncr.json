@@ -2,7 +2,8 @@
   "Stryker NCR": {
     "_comment": "NCR site 'Stryker Sector 59' (city NCR). Logics from the client sheet + the 10-day sample. Salad 1 = green salad daily (salad 2 follows rules); indian bread 1 = tawa roti daily (bread 2 follows rules — needs bread slot_count 2, see the config note); rice split: flavour rice Mon/Wed/Thu/Fri, white rice (const slot) Tue only, so flavour rice is blank whenever white rice runs. The 15-day cadences (fish/biryani/sambar) are now enforced across plans via selector_history_window rules that read saved history (paired with within-plan caps where relevant). Still deferred: 'serve a biryani day once/15 days' (positive cadence) and 'biryani not the same week as fish' (week co-occurrence) are not expressible yet; sambar needs the counter switched dal -> dal_sambar to serve it. 'Thursday special' needs the special defined; 'cut fruits' is a breakfast item.",
     "disable": [
-      "deep_fried_coupling"
+      "deep_fried_coupling",
+      "veg_kofta_weekly"
     ],
     "use": [
       {

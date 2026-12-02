@@ -4,7 +4,8 @@
     "_disable_comment": "deep_fried_coupling (the Bangalore rice-bread/deep-fried family rule) conflicts with 'plain chapati every day' — it links bread to the deep-fried rice/veg-dry family and cannot be satisfied when bread is pinned to plain chapati on this simple North-Indian counter. Not relevant to NCR's menu, so dropped.",
     "disable": [
       "deep_fried_coupling",
-      "nonveg_main_daily_pair"
+      "nonveg_main_daily_pair",
+      "veg_kofta_weekly"
     ],
     "use": [
       {
