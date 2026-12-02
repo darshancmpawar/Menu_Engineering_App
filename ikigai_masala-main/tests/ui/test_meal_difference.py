@@ -53,6 +53,16 @@ class TestTheExclusionPayload:
             {'d': {'items': {'rice__1': 'jeera_rice'}}}) == {'d': ['jeera_rice']}
 
 
+    def test_regenerate_s_per_cell_map_is_not_read_as_dishes(self):
+        """/regenerate sends `{date: {slot_id: [dish]}}` under the same key. Its
+        slot ids are not dishes: read as dishes, `rasam` was banned on every
+        date and the kept rasam on another day had nothing left to hold."""
+        import datetime as dt
+        from src.application.solve_inputs import merge_excluded_items
+        d = dt.date(2026, 9, 21)
+        assert merge_excluded_items({}, {d.isoformat(): {'rasam': ['tomato_rasam']}}, [d]) == {}
+        assert merge_excluded_items({}, {d.isoformat(): ['dal_fry']}, [d]) == {d: {'dal_fry'}}
+
 class TestTheDifferenceMeasure:
     def test_a_completely_different_dinner_is_one(self):
         lunch = _sol({'d': {'rice__1': 'a', 'dal__1': 'b'}})
