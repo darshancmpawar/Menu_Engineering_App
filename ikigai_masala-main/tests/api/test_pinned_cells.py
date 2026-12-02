@@ -106,13 +106,13 @@ def _pinned_the_old_way(solver, dates, expanded_slots, cells):
             pinned.add((d, k))
         pinned.update((d, s) for (fd, s) in forced if fd == d and s in day_out)
         if client_consts:
-            from src.solver._helpers import weekday_name
+            from src.solver._helpers import week_number, weekday_name
             weekday = weekday_name(d)
             for slot, spec in client_consts.items():
                 if (d, slot) in forced:
                     continue
                 if _resolve_client_constant(
-                        spec, weekday, d.isocalendar()[1]) is not None:
+                        spec, weekday, week_number(d)) is not None:
                     pinned.add((d, slot))
     return pinned
 
