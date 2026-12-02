@@ -301,6 +301,8 @@ class MenuRuleLoader:
                     f"available: {sorted(library)}")
             rule = {k: v for k, v in component.items() if k != '_doc'}
             rule.update(overrides)
+            if isinstance(entry, dict):     # the client's own notes on why
+                rule.update({k: v for k, v in entry.items() if str(k).startswith('_')})
             rule.setdefault('name', ref)
             if alias:
                 rule['name'] = alias
