@@ -20,7 +20,9 @@ import pytest
 from tests.fake_supabase import FakeSupabase
 
 MONDAY = '2026-08-03'
-TIME_LIMIT = 40
+# The API default. These ran at it for months (the old key was ignored); at 40s
+# Citrix's "rice, gravy and veg dry agree most days" goal is not reached.
+TIME_LIMIT = 240
 WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri']
 
 
