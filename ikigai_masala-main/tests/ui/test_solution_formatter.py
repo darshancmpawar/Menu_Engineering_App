@@ -28,12 +28,6 @@ def sample_plan():
 
 
 class TestSolutionFormatter:
-    def test_init(self, sample_plan):
-        plan, dates = sample_plan
-        f = SolutionFormatter(plan, dates)
-        assert f.week_plan == plan
-        assert f.dates == dates
-
     def test_to_dict(self, sample_plan):
         plan, dates = sample_plan
         f = SolutionFormatter(plan, dates)

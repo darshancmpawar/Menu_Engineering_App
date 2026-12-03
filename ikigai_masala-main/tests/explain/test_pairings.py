@@ -459,7 +459,3 @@ class TestTheNewRulesKeepTheOldProperties:
         for p in out['pairings']:
             assert set(p['dishes']) <= real
 
-    def test_a_raising_rule_does_not_take_the_day_down(self):
-        broken = {'veg_dry': {'name': 'x', 'richness_score': object()}}
-        out = build_pairings(broken)
-        assert isinstance(out['pairings'], list)

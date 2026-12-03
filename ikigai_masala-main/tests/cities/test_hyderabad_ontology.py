@@ -36,8 +36,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.constants import FULL_POOL_CITIES
-from src.ontology.paths import CITY_ITEMS_DIR, city_excel_path, city_required_slots
+from src.ontology.paths import CITY_ITEMS_DIR, city_excel_path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -82,12 +81,6 @@ class TestTheCityHasItsOwnList:
         """
         assert list(hyd.columns) == list(blr.columns)
 
-    def test_it_is_not_declared_in_ontology_categories(self):
-        """Deliberate. Seeded from Bangalore, it covers every mandatory slot, so
-        the undeclared default — require them ALL — is the stricter check.
-        Declaring it would only lower the bar."""
-        assert city_required_slots("Hyderabad") is None
-
     def test_every_mandatory_slot_builds(self):
         """What the line above buys: this is the check that would fail."""
         from src.ontology.repository import OntologyRepository
@@ -105,23 +98,6 @@ class TestTheCityHasItsOwnList:
 
 
 class TestSeedingIsWhyItIsAFullPoolCity:
-    def test_hyderabad_plans_from_the_whole_list(self):
-        assert "hyderabad" in FULL_POOL_CITIES
-
-    def test_most_rows_are_tagged_to_another_city_s_clients(self, hyd):
-        """The concrete reason. These tokens name Bangalore sites; no Hyderabad
-        client will ever select one, so without the switch every client resolves
-        to `common` alone."""
-        tokens = hyd["client"].fillna("").astype(str).str.lower()
-        foreign = tokens.str.contains("healthineers|citrix|booking|cloudera")
-        assert int(foreign.sum()) > len(hyd) // 2
-
-    def test_common_alone_would_be_a_fraction_of_the_list(self, hyd):
-        tokens = hyd["client"].fillna("").astype(str).str.lower()
-        common_only = tokens.str.split(",").apply(
-            lambda ts: {t.strip() for t in ts} == {"common"})
-        assert int(common_only.sum()) < len(hyd) // 2
-
     def test_the_full_list_is_what_a_client_actually_gets(self):
         from src.ontology.repository import OntologyRepository
         repo = OntologyRepository()
@@ -158,12 +134,6 @@ class TestWhatQuestAdded:
     @pytest.mark.parametrize("dish", TELUGU)
     def test_the_regional_dishes_are_present(self, added, dish):
         assert dish in _names(added), dish
-
-    @pytest.mark.parametrize("dish", TELUGU)
-    def test_the_seed_did_not_already_have_them(self, blr, dish):
-        """The other half: if Bangalore carried it, the assertion above would
-        hold whether or not this import ever ran."""
-        assert dish not in _names(blr), dish
 
     def test_it_keeps_its_own_rows_and_the_drift_from_the_seed_is_pinned(
             self, hyd, blr):

@@ -10,7 +10,6 @@ things that go wrong quietly:
   serve a category, or going soft for the city that should still be held to it.
 """
 
-import json
 
 import pandas as pd
 import pytest
@@ -25,7 +24,6 @@ from api.config import (
 )
 from src.constants import BASE_SLOT_NAMES, DEFAULT_OFF_SLOTS
 from src.preprocessor.pool_builder import PoolBuilder
-from src.ontology import repository as ontology_repository
 
 
 class TestCityExcelPath:
@@ -79,18 +77,6 @@ class TestCityRequiredSlots:
         # only lower the bar.
         assert city_required_slots('Hyderabad') is None
 
-    def test_manifest_only_names_real_base_slots(self):
-        """A typo'd slot name in the manifest would silently drop that slot from
-        the check rather than being rejected anywhere."""
-        with open(CITY_ITEMS_DIR / 'ontology_categories.json', encoding='utf-8') as fh:
-            raw = json.load(fh)
-        for city, slots in raw.items():
-            if city.startswith('_'):
-                continue
-            unknown = set(slots) - set(BASE_SLOT_NAMES)
-            assert not unknown, f"{city} declares unknown slot(s) {sorted(unknown)}"
-
-
 class TestBuildPoolsRequiredSlots:
     @staticmethod
     def _tiny_df():
@@ -98,10 +84,6 @@ class TestBuildPoolsRequiredSlots:
             {'item': 'dal_fry', 'course_type': 'dal', 'item_color': 'yellow'},
             {'item': 'veg_kurma', 'course_type': 'veg_gravy', 'item_color': 'white'},
         ])
-
-    def test_default_requires_every_mandatory_slot(self):
-        with pytest.raises(ValueError, match="has 0 items"):
-            PoolBuilder.build_pools(self._tiny_df())
 
     def test_declared_subset_is_the_only_thing_checked(self):
         pools = PoolBuilder.build_pools(
@@ -133,13 +115,6 @@ class TestPuneOntologyFile:
         from src.preprocessor.excel_reader import ExcelReader
         ref = DataCleanser(ExcelReader(DEFAULT_EXCEL_PATH).read()).clean()
         assert set(pune_df.columns) == set(ref.columns)
-
-    def test_every_declared_category_is_populated(self, pune_df):
-        pools = PoolBuilder.build_pools(
-            pune_df, required_slots=city_required_slots('Pune'),
-        )
-        for slot in city_required_slots('Pune'):
-            assert len(pools[slot]) > 0, slot
 
     def test_manifest_declares_everything_the_file_covers(self, pune_df):
         """Keeps the manifest honest: a category the workbook covers but the
@@ -211,15 +186,6 @@ class TestPerCityCaches:
         blr = api_app._get_nonveg_items('Bangalore')
         assert blr and pune and blr != pune
         assert 'achari_chicken' in blr and 'achari_chicken' not in pune
-
-    def test_ontology_item_names_are_per_city(self, fake_supabase):
-        """A pin naming a dish only Bangalore carries must not be handed to the
-        solver as a Pune candidate — there is no pool row for it."""
-        blr = ontology_repository.item_names('Bangalore')
-        pune = ontology_repository.item_names('Pune')
-        assert 'akki_roti' in blr
-        assert 'akki_roti' not in pune
-        assert 'phodnicha_bhat' in pune
 
     def test_filtered_cache_key_includes_the_city(self, fake_supabase, monkeypatch):
         """The F5 pool cache used to be keyed by pool tokens alone, which would

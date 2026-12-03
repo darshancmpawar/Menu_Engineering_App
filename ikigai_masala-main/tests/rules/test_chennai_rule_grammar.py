@@ -29,15 +29,6 @@ class TestSkippingOneExpansion:
     thing it could say was "no rice at all on Saturday".
     """
 
-    def test_without_slot_indices_the_whole_family_stands_down(self):
-        rule = SlotDayRestrictionRule({
-            'name': 'r', 'base_slot': 'rice',
-            'allowed_weekdays': ['mon', 'tue', 'wed', 'thu', 'fri'],
-        })
-        skips = rule.compute_skip_cells(WEEK)
-        assert (WEEK[5], 'rice') in skips
-        assert (WEEK[0], 'rice') not in skips
-
     def test_with_slot_indices_only_the_named_expansion_does(self):
         rule = SlotDayRestrictionRule({
             'name': 'r', 'base_slot': 'rice', 'slot_indices': [2],

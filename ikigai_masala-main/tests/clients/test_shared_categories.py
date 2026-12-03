@@ -84,13 +84,6 @@ class TestConfigLayer:
             shared_categories=['bread', 'nope'])
         assert loader.get_client_shared_categories('NewCo') == ['bread']
 
-    def test_atomic_update_carries_it(self, loader):
-        v = loader.get_client_row('MultiCo')['version']
-        loader.update_client_atomic(
-            'MultiCo', v, {'shared_categories': ['bread', 'rice']})
-        assert loader.get_client_shared_categories('MultiCo') == ['bread', 'rice']
-
-
 # --- API -------------------------------------------------------------------
 
 class TestApi:

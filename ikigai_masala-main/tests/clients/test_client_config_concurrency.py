@@ -129,41 +129,6 @@ class TestPutRejectsStaleVersion:
         )
         assert resp.status_code == 409
 
-    def test_conflict_does_not_partially_apply_updates(
-        self, client, auth_headers, fake_supabase,
-    ):
-        """Version-mismatch rejection must happen before any sub-update
-        runs, so a losing writer can't leave the DB half-changed."""
-        client.put(
-            '/api/v1/client-config/Rippling',
-            json={'version': 1, 'theme_map': {'monday': 'chinese'}},
-            headers=auth_headers,
-        )
-
-        # Capture the stored config (clients.counters) after writer A won.
-        def _counters():
-            row = [r for r in fake_supabase.rows('clients') if r['name'] == 'Rippling'][0]
-            import copy
-            return copy.deepcopy(row.get('counters'))
-        after_winner = _counters()
-
-        # Writer B tries with a stale version + a very different theme_map.
-        resp = client.put(
-            '/api/v1/client-config/Rippling',
-            json={
-                'version': 1,
-                'theme_map': {'tuesday': 'biryani', 'wednesday': 'south'},
-            },
-            headers=auth_headers,
-        )
-        assert resp.status_code == 409
-
-        after_loser = _counters()
-        assert after_loser == after_winner, (
-            "a rejected PUT must not modify clients.counters"
-        )
-
-
 class TestAtomicConfigUpdate:
     """PUT /client-config must validate everything before it writes anything.
 

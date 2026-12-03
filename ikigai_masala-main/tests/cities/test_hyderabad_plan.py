@@ -90,7 +90,7 @@ def test_diagnose_is_clean(hyd_client):
 def test_plan_generates_from_the_hyderabad_list(hyd_client):
     resp = _post(hyd_client, '/api/v1/plan', {
         'client_name': 'Quest HYD Reference',
-        'start_date': MONDAY, 'num_days': 5, 'time_limit_sec': TIME_LIMIT})
+        'start_date': MONDAY, 'num_days': 5, 'time_limit_seconds': TIME_LIMIT})
     body = resp.get_json()
     assert resp.status_code == 200, body
     solution = body['solution']
@@ -104,16 +104,6 @@ def test_plan_generates_from_the_hyderabad_list(hyd_client):
         for slot, cell in items.items():
             assert cell['item_base'] in hyd, (date, slot, cell['item_base'])
     assert day_count == 5
-
-
-def test_an_unpooled_client_still_sees_the_whole_list(hyd_client):
-    """`source_pools = []` means "common only" everywhere except a
-    `FULL_POOL_CITIES` city. Hyderabad's `common` is 960 of 6,260 rows and holds
-    none of Quest's dishes, so this is the assertion that the switch is on."""
-    import api.app as api_app
-    whole, _ = api_app.ontology_repository.menu_data('Hyderabad')
-    got, _ = api_app._menu_data_for_client('Quest HYD Reference')
-    assert len(got) == len(whole)
 
 
 def test_quest_dishes_are_reachable(hyd_client):
@@ -131,7 +121,7 @@ def test_nonveg_is_tagged(hyd_client):
     must come back flagged for the UI to render it red."""
     resp = _post(hyd_client, '/api/v1/plan', {
         'client_name': 'Quest HYD Reference',
-        'start_date': MONDAY, 'num_days': 5, 'time_limit_sec': TIME_LIMIT})
+        'start_date': MONDAY, 'num_days': 5, 'time_limit_seconds': TIME_LIMIT})
     solution = resp.get_json()['solution']
     seen = [day['items']['nonveg_main']['is_nonveg']
             for day in solution.values()

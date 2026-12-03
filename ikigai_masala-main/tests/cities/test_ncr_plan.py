@@ -89,7 +89,7 @@ def test_diagnose_is_clean(ncr_client):
 def test_plan_generates_from_the_ncr_list(ncr_client):
     resp = _post(ncr_client, '/api/v1/plan', {
         'client_name': 'NCR Reference Counter',
-        'start_date': MONDAY, 'num_days': 5, 'time_limit_sec': TIME_LIMIT})
+        'start_date': MONDAY, 'num_days': 5, 'time_limit_seconds': TIME_LIMIT})
     body = resp.get_json()
     assert resp.status_code == 200, body
     solution = body['solution']
@@ -111,7 +111,7 @@ def test_nonveg_is_tagged(ncr_client):
     render it red (Pune, all-veg, never does)."""
     resp = _post(ncr_client, '/api/v1/plan', {
         'client_name': 'NCR Reference Counter',
-        'start_date': MONDAY, 'num_days': 5, 'time_limit_sec': TIME_LIMIT})
+        'start_date': MONDAY, 'num_days': 5, 'time_limit_seconds': TIME_LIMIT})
     solution = resp.get_json()['solution']
     nonveg_seen = [
         day['items']['nonveg_main']['is_nonveg']

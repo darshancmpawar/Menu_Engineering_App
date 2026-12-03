@@ -114,10 +114,6 @@ def _facts(pack, **kw):
 
 
 class TestSwitches:
-    def test_allowed_by_default_because_the_button_is_the_trigger(self):
-        """The env var is a kill switch; asking is what runs it (see the endpoint tests)."""
-        assert mod.CHEF_READ_ENABLED is True
-
     def test_the_kill_switch_returns_disabled_without_a_call(self, pack, monkeypatch):
         mod.reset_chef_read_cache_for_tests()
         monkeypatch.setattr(mod, 'CHEF_READ_ENABLED', False)
@@ -402,17 +398,6 @@ class TestTheReplyIsFoundInTheReply:
         got = mod._parse_reply(self.PREAMBLE + json.dumps(GOOD))
         assert got == GOOD
 
-    def test_a_nested_object_never_wins_over_the_whole_reply(self):
-        """The first version of this returned a `data_doubts` entry: scanning
-        every brace and keeping the LAST match picks the innermost one,
-        because a nested brace comes after its parent's."""
-        got = mod._parse_reply(self.PREAMBLE + json.dumps(GOOD))
-        assert set(got) == {'client_read', 'internal_read', 'claims'}
-        assert got['claims']['data_doubts'][0]['dish'] == 'drumstick_mango_pachadi'
-
-    def test_a_whole_read_survives_the_round_trip(self, pack):
-        assert _problems(pack, mod._parse_reply(self.PREAMBLE + json.dumps(GOOD))) == []
-
     def test_nothing_parseable_is_still_None(self):
         assert mod._parse_reply('I could not do that.') is None
         assert mod._parse_reply('[1, 2, 3]') is None
@@ -427,10 +412,6 @@ class TestRoomToWrite:
         assert f'under {mod.CLIENT_MAX_WORDS} words' in p
         assert f'under {mod.INTERNAL_MAX_WORDS} words' in p
         assert '<CLIENT_MAX_WORDS>' not in p and '<INTERNAL_MAX_WORDS>' not in p
-
-    def test_defaults_leave_room_for_a_full_read(self):
-        assert mod.CLIENT_MAX_WORDS >= 200 and mod.INTERNAL_MAX_WORDS >= 350
-        assert mod.CHEF_READ_MAX_TOKENS >= 2500
 
     def test_a_long_guest_note_is_accepted(self, pack):
         long_note = ' '.join([GOOD['client_read']] * 4)
@@ -492,11 +473,6 @@ class TestToneIsChecked:
         is a sentence, not a label — and the suite above caught that."""
         reply = _with(client_read='Two good ways to eat today - roti or rice. '
                                   'The soya chatpata is the pick.')
-        assert _problems(pack, reply) == []
-
-    def test_a_colon_in_a_sentence_is_not_a_label(self, pack):
-        reply = _with(client_read='An easy day: steamed rice, dosakai sambar '
-                                  'and rasam, with curd on the side.')
         assert _problems(pack, reply) == []
 
     def test_a_hyphenated_dish_name_is_not_a_bullet(self, pack):

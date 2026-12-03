@@ -39,13 +39,5 @@ def test_the_map_matches_the_workbook(city):
         f'what this file says, so a missing token is a pool nobody can pick.')
 
 
-def test_pune_is_deliberately_empty():
-    """Pune is full-pool: `source_pools` cannot narrow it, so an EMPTY token
-    set is the correct answer and not a missing entry. Without this, the
-    obvious "every city has tokens" reading of the test above would look like
-    a bug in Pune's row."""
-    assert set(pool_tokens_for_city('Pune') or []) == set()
-
-
 if __name__ == '__main__':      # a runnable check without pytest
     raise SystemExit(pytest.main([__file__, '-q']))

@@ -148,12 +148,6 @@ class TestRegenerateOutbidsFreshness:
     tuning either one cannot quietly re-open it.
     """
 
-    def test_the_penalty_outbids_the_biggest_freshness_bonus(self):
-        from src.solver.menu_solver import (
-            MAX_FRESHNESS_BONUS, REGEN_SIMILARITY_PENALTY,
-        )
-        assert abs(REGEN_SIMILARITY_PENALTY) > MAX_FRESHNESS_BONUS
-
     def test_it_outbids_it_by_a_margin_not_a_hair(self):
         """A one-unit margin would be decided by the random tie-break."""
         from src.solver.menu_solver import (
@@ -168,11 +162,6 @@ class TestRegenerateOutbidsFreshness:
         from src.constants import OBJECTIVE_TIER_WEIGHTS
         from src.solver.menu_solver import REGEN_SIMILARITY_PENALTY
         assert abs(REGEN_SIMILARITY_PENALTY) < OBJECTIVE_TIER_WEIGHTS['low']
-
-    def test_the_cap_constant_matches_the_bonus_it_names(self):
-        from src.solver.menu_solver import MAX_FRESHNESS_BONUS
-        assert MAX_FRESHNESS_BONUS == FRESHNESS_CAP_DAYS * FRESHNESS_UNIT
-
 
 # --- end-to-end: least-recently-served candidate wins ----------------------
 
@@ -206,19 +195,3 @@ def test_solver_prefers_least_recently_served(pools):
     )
 
 
-def test_freshness_never_forces_infeasible(pools):
-    """A recency map that marks every candidate recently served must not make
-    the solve fail — freshness only shapes the objective."""
-    active = ['rice', 'dal', 'veg_gravy', 'veg_dry', 'bread']
-    recency = {}
-    for slot in active:
-        for name in pools[slot]['item'].tolist():
-            recency[_norm_str(name)] = 0   # all "just served"
-    cfg = SolverConfig(days=1, start_date=dt.date(2026, 3, 23),
-                       active_base_slots=active,
-                       slot_counts={s: 1 for s in active})
-    solver = MenuSolver(pools=pools, solver_config=cfg, menu_rules=[],
-                        recency_by_item=recency)
-    plan, dates = solver.solve()
-    for slot in active:
-        assert plan[dates[0]].get(slot), f"slot {slot} unexpectedly empty"

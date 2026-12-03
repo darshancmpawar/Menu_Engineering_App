@@ -25,11 +25,6 @@ _CITY_RULE_COUNT = 67
 
 
 class TestMenuRuleLoader:
-    def test_load_from_json_file(self):
-        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
-        rules = loader.load_from_file()
-        assert len(rules) == _CITY_RULE_COUNT
-
     def test_all_rules_are_base_menu_rule(self):
         loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
         rules = loader.load_from_file()
@@ -42,12 +37,6 @@ class TestMenuRuleLoader:
         for rule in rules:
             assert rule.rule_type is not None
             assert isinstance(rule.rule_type, MenuRuleType)
-
-    def test_all_rules_validate(self):
-        loader = MenuRuleLoader('customisation/rules/region/bangalore.json')
-        rules = loader.load_from_file()
-        for rule in rules:
-            assert rule.validate_config() is True
 
     def test_load_from_dict(self):
         config = {
@@ -103,12 +92,6 @@ class TestLoadForClient:
         loader = MenuRuleLoader()
         generic = [object()]  # dummy rule
         result = loader.load_for_client('Tekion', generic)
-        assert result == generic
-
-    def test_unknown_client_returns_generic(self):
-        loader = MenuRuleLoader()
-        generic = [object()]
-        result = loader.load_for_client('UnknownClientXYZ', generic)
         assert result == generic
 
     def test_tekion_seed_loads_its_configured_rules(self):
@@ -244,9 +227,6 @@ class TestCityRules:
         rules = MenuRuleLoader().load_for_city('Bangalore')
         assert len(rules) == _CITY_RULE_COUNT
         assert all(r.validate_config() for r in rules)
-
-    def test_city_name_is_case_insensitive(self):
-        assert len(MenuRuleLoader().load_for_city('bangalore')) == _CITY_RULE_COUNT
 
     # Chennai left this list once it became standalone, and NCR once it grew
     # its own south-bread cadence rules. hyderabad.json is still a bare

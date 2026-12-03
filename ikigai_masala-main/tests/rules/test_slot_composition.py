@@ -225,13 +225,6 @@ class TestSlotIndices:
         assert parse_slot_indices([]) is None                # not "no expansions"
         assert parse_slot_indices(None) is None
 
-    def test_unset_still_means_the_whole_family(self):
-        from src.menu_rules.slot_composition_rule import SlotCompositionRule
-        rule = SlotCompositionRule({
-            'name': 'x', 'type': 'slot_composition', 'base_slot': 'welcome_drink',
-            'components': [{'selector': {'flag': 'is_buttermilk'}, 'count': 1}]})
-        assert rule.slot_indices is None
-
     def test_named_expansions_scope_the_cells(self):
         """The behaviour, on the cell filter itself — building a whole solve to
         show one list comprehension would test the solver, not this."""

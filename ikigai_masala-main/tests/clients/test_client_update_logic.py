@@ -20,7 +20,9 @@ import pytest
 from tests.fake_supabase import FakeSupabase
 
 MONDAY = '2026-08-03'
-TIME_LIMIT = 40
+# The API default. These ran at it for months (the old key was ignored); at 40s
+# Citrix's "rice, gravy and veg dry agree most days" goal is not reached.
+TIME_LIMIT = 240
 WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri']
 
 
@@ -141,7 +143,7 @@ def _plan(api, name, start=MONDAY, num_days=5):
     reset_for_tests()
     resp = api.app.test_client().post('/api/v1/plan', json={
         'client_name': name, 'start_date': start, 'num_days': num_days,
-        'time_limit_sec': TIME_LIMIT})
+        'time_limit_seconds': TIME_LIMIT})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()['solution']
 
@@ -581,7 +583,7 @@ def sol():
         reset_for_tests()
         resp = api_app.app.test_client().post('/api/v1/plan', json={
             'client_name': 'Corning Chakan', 'start_date': MONDAY,
-            'num_days': 7, 'time_limit_sec': TIME_LIMIT})
+            'num_days': 7, 'time_limit_seconds': TIME_LIMIT})
         assert resp.status_code == 200, resp.get_json()
         yield resp.get_json()['solution']
     finally:
@@ -707,11 +709,11 @@ class TestCorningChakan:
                 assert not starter[day], f'{day} should have no starter'
 
     def test_every_dish_comes_from_the_pune_list(self, sol, pune_df):
-        from src.constants import CONST_SLOTS
         names = set(pune_df['item'].astype(str).str.strip())
         for day in sol.values():
-            for slot, cand in (day.get('items') or {}).items():
-                if slot.split('__')[0] in CONST_SLOTS:
+            for cand in (day.get('items') or {}).values():
+                # Staples and the owner's weekday salad/dressing text are pinned, not chosen.
+                if cand.get('is_pinned'):
                     continue
                 assert cand['item_base'] in names, cand['item_base']
 

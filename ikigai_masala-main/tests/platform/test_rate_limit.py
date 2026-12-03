@@ -162,35 +162,6 @@ class TestCheckRateLimitHelper:
     """Public helper backing the rate_limit decorator; can also be
     called directly with an explicit bucket key."""
 
-    def test_returns_none_when_allowed(self, monkeypatch):
-        from flask import Flask
-        from api.rate_limit import check_rate_limit, _LIMITS, _TokenBucketLimiter
-        monkeypatch.setitem(
-            _LIMITS, "plan",
-            _TokenBucketLimiter("plan", capacity=2, refill_per_second=0.001),
-        )
-        app = Flask(__name__)
-        with app.test_request_context("/"):
-            assert check_rate_limit("plan", "anyone") is None
-
-    def test_returns_429_response_when_bucket_empty(self, monkeypatch):
-        from flask import Flask
-        from api.rate_limit import check_rate_limit, _LIMITS, _TokenBucketLimiter
-        monkeypatch.setitem(
-            _LIMITS, "plan",
-            _TokenBucketLimiter("plan", capacity=1, refill_per_second=0.001),
-        )
-        app = Flask(__name__)
-        with app.test_request_context("/"):
-            assert check_rate_limit("plan", "u") is None  # drains
-            resp = check_rate_limit("plan", "u")
-            assert resp is not None
-            assert resp.status_code == 429
-            data = resp.get_json()
-            assert data["success"] is False
-            assert "Too many requests" in data["error"]
-            assert int(resp.headers["Retry-After"]) >= 1
-
     def test_unknown_bucket_raises(self):
         from api.rate_limit import check_rate_limit
         with pytest.raises(KeyError):

@@ -107,7 +107,7 @@ def _plan(api, name):
     reset_for_tests()
     resp = api.app.test_client().post('/api/v1/plan', json={
         'client_name': name, 'start_date': MONDAY, 'num_days': 5,
-        'time_limit_sec': TIME_LIMIT})
+        'time_limit_seconds': TIME_LIMIT})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()['solution']
 

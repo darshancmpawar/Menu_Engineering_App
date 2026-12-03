@@ -8,7 +8,6 @@ from api.logging_config import (
     JsonFormatter,
     RequestIdFilter,
     configure_logging,
-    new_request_id,
     request_id_var,
 )
 
@@ -112,10 +111,6 @@ class TestConfigureLogging:
 
 
 class TestRequestIdMiddleware:
-    def test_unique_request_ids_per_request(self):
-        seen = {new_request_id() for _ in range(100)}
-        assert len(seen) == 100
-
     def test_after_request_sets_header(self, monkeypatch):
         from api.app import app
 

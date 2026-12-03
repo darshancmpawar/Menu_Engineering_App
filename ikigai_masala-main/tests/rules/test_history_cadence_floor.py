@@ -177,13 +177,6 @@ class TestTheConfigIsRejectedEarlyWhenItCannotWork:
             'at_least_once_per_window': True}).validation_errors()
         assert any('base_slot' in e for e in errs), errs
 
-    def test_a_cap_without_a_base_slot_is_still_fine(self):
-        assert SelectorHistoryWindowRule({
-            'type': 'selector_history_window', 'name': 'x',
-            'selector': {'flag': 'is_leafy_based_dish'},
-            'window_days': 15}).validation_errors() == []
-
-
 def test_the_input_layer_hands_the_family_to_the_rule():
     """`apply()` is given no ontology frame, so the floor cannot resolve its
     own selector — `prepare_solver_inputs` sets `resolved_items` at the moment

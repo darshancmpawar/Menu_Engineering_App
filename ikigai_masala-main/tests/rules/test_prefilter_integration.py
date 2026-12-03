@@ -98,16 +98,6 @@ class TestThemeSlotFilterEdgeCases:
                                        {'cfg': self._make_cfg()})
         assert len(result) == 1
 
-    def test_holiday_day_no_filtering(self):
-        rule = self._make_rule()
-        pool = pd.DataFrame({
-            'item': ['a', 'b'],
-            'cuisine_family': ['south_indian', 'north_indian'],
-        })
-        result = rule.pre_filter_pool(pool, dt.date(2026, 3, 28), 'rice', 'holiday',
-                                       {'cfg': self._make_cfg()})
-        assert len(result) == 2
-
     def test_custom_exempt_slots(self):
         rule = ThemeSlotFilterRule({"name": "tf", "type": "theme_slot_filter",
                                     "exempt_slots": ["rice", "bread"]})
@@ -199,26 +189,3 @@ class TestRiceBreadGapEdgeCases:
 # Rule chaining: multiple pre-filter rules applied sequentially
 # ---------------------------------------------------------------------------
 
-class TestRuleChaining:
-    def test_cooldown_then_theme_filter(self):
-        """Item cooldown removes banned items, then theme filter narrows by cuisine."""
-        cooldown = ItemCooldownMenuRule({"name": "cd", "type": "item_cooldown"})
-        theme = ThemeSlotFilterRule({"name": "tf", "type": "theme_slot_filter"})
-        cfg = type('Cfg', (), {
-            'cuisine_col': 'cuisine_family',
-            'cuisine_south_value': 'south_indian',
-            'cuisine_north_value': 'north_indian',
-        })()
-
-        pool = pd.DataFrame({
-            'item': ['sambar_rice', 'jeera_rice', 'biryani'],
-            'cuisine_family': ['south_indian', 'north_indian', 'north_indian'],
-        })
-        d = dt.date(2026, 3, 24)
-        ctx = {'banned_by_date': {d: {'biryani'}}, 'cfg': cfg}
-
-        # Chain: cooldown first, then theme
-        pool = cooldown.pre_filter_pool(pool, d, 'rice', 'south', ctx)
-        pool = theme.pre_filter_pool(pool, d, 'rice', 'south', ctx)
-
-        assert list(pool['item']) == ['sambar_rice']

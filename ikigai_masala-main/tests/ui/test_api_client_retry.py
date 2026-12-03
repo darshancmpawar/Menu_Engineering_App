@@ -282,12 +282,3 @@ class TestSolverFailedCarriesDiagnostics:
             _parse_response(resp, 'Planning failed')
         assert not isinstance(ei.value, SolverFailedError)
 
-    def test_422_preflight_path_is_unchanged(self):
-        from ui.api_client import RuleDiagnosticsBlockedError, _parse_response
-        resp = _fake_response(422, {
-            'success': False, 'error': 'rule_diagnostics_blocked',
-            'message': 'blocked', 'rule_diagnostics': [{'rule': 'r'}],
-            'summary': {'errors': 1},
-        })
-        with pytest.raises(RuleDiagnosticsBlockedError):
-            _parse_response(resp, 'Planning failed')

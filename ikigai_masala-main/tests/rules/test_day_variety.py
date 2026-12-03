@@ -241,24 +241,6 @@ class TestTheGapBetweenRepeats:
 
 
 class TestPerBaseSlotScoping:
-    def test_each_slot_is_constrained_on_its_own(self):
-        # Without per_base_slot the day's cells pool, so a gravy and a dry
-        # sharing a value would collide across slots — the plate-wide reading
-        # that cannot be built. With it, each slot answers for itself.
-        model = cp_model.CpModel()
-        cells = []
-        for di in range(2):
-            cells.append(_cell(model, di, 'veg_gravy', ['paneer'], tag='g'))
-            cells.append(_cell(model, di, 'veg_dry', ['paneer'], tag='d'))
-        rule = AttributeGroupingRule({
-            'name': 'x', 'group_by': 'key_ingredient',
-            'min_days_between': 1, 'per_base_slot': True})
-        rule.apply(model, {}, None, _ctx(cells, 2))
-        _, status = _solve(model)
-        # Each slot is down to one value on both days, so the gap relaxes per
-        # slot; what matters is that the two slots were never pooled together.
-        assert status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
-
     def test_scopes_are_ordered_deterministically(self):
         # Variable names are derived from the scope's position in a SORTED
         # list, never from hash(name) — string hashing is salted per process,

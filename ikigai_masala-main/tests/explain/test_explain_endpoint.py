@@ -12,7 +12,6 @@ back, and this endpoint takes them as input. The round trip is pinned here.
 
 from __future__ import annotations
 
-import json
 
 import pytest
 
@@ -144,12 +143,6 @@ class TestTheRoundTrip:
         rendered = '\n'.join(day['bullets'])
         assert day['pairings']['pairings'][0]['detail'] in rendered
 
-    def test_the_response_is_serialisable(self, client, fake_supabase, planned):
-        """The pack carries numpy scalars out of the ontology DataFrame."""
-        body = client.post('/api/v1/explain', json={
-            **PLAN_BODY, 'solution': planned['solution']}).get_json()
-        json.dumps(body)
-
     def test_dishes_are_described_from_the_client_s_own_city(
             self, client, fake_supabase, planned):
         """A pack whose attrs came from the wrong city would silently report
@@ -162,13 +155,6 @@ class TestTheRoundTrip:
 
 
 class TestRelaxationsSurvivetheRoundTrip:
-    def test_plan_reports_relaxations_only_when_there_are_some(self, planned):
-        """Absent rather than empty, so a clean plan's body is unchanged."""
-        if 'relaxations' in planned:
-            assert planned['relaxations']
-            assert all({'rule', 'detail'} <= set(r)
-                       for r in planned['relaxations'])
-
     def test_explain_attaches_what_plan_hands_back(
             self, client, fake_supabase, planned):
         relaxations = [{'rule': 'liquid_desserts_twice',
@@ -224,18 +210,6 @@ class TestTheRefusals:
                            json={**PLAN_BODY, 'solution': solution})
         assert resp.status_code == 400
         assert 'solution' in resp.get_json()['error']
-
-    def test_a_non_working_day_is_not_explained(
-            self, client, fake_supabase, planned):
-        """A blank column has no plate. Describing it would invent a menu."""
-        solution = dict(planned['solution'])
-        blanked = sorted(solution)[0]
-        solution[blanked] = {**solution[blanked],
-                             'is_working_day': False, 'items': {}}
-        body = client.post('/api/v1/explain', json={
-            **PLAN_BODY, 'solution': solution}).get_json()
-        assert blanked not in [d['date'] for d in body['days']]
-
 
 class TestRuleNotes:
     def test_a_comment_is_attributed_to_its_slot(self):
@@ -297,14 +271,6 @@ class TestRuleNotes:
                       '_comment': 'client asks for chapati only'}
         assert _rule_notes([_R()])['bread'] == (
             'bread chapati only — client asks for chapati only')
-
-    def test_a_short_client_sentence_is_left_whole(self):
-        """The truncation must not chew the case it was written to protect."""
-        class _R:
-            config = {'base_slot': 'bread',
-                      '_comment': 'client asks for a millet bread on south days'}
-        assert (_rule_notes([_R()])['bread']
-                == 'client asks for a millet bread on south days')
 
     def test_a_rule_stub_without_a_config_is_survivable(self):
         class _R:

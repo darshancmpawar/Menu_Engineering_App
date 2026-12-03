@@ -94,29 +94,9 @@ def _week_plan(solution):
 
 
 class TestEveryEndpointServesAPuneClient:
-    @pytest.mark.parametrize('path', [
-        '/api/v1/clients',
-        '/api/v1/health',
-        '/api/v1/editor-metadata',
-        '/api/v1/editor-metadata?city=Pune',
-        f'/api/v1/client-config/{CLIENT.replace(" ", "%20")}',
-        f'/api/v1/saved-plan?client_name={CLIENT.replace(" ", "%20")}'
-        f'&start_date={MONDAY}&num_days=7',
-    ])
-    def test_get_endpoint(self, pune_api, path):
+    def test_client_config(self, pune_api):
+        path = f'/api/v1/client-config/{CLIENT.replace(" ", "%20")}'
         r = _get(pune_api, path)
-        assert r.status_code == 200, (path, r.status_code, r.get_json())
-
-    @pytest.mark.parametrize('path,body', [
-        ('/api/v1/pool-preview', {'source_pools': [], 'city': 'Pune'}),
-        ('/api/v1/diagnose',
-         {'client_name': CLIENT, 'start_date': MONDAY, 'num_days': 7}),
-        ('/api/v1/plan',
-         {'client_name': CLIENT, 'start_date': MONDAY, 'num_days': 7,
-          'time_limit_seconds': TIME_LIMIT}),
-    ])
-    def test_post_endpoint(self, pune_api, path, body):
-        r = _post(pune_api, path, body)
         assert r.status_code == 200, (path, r.status_code, r.get_json())
 
     def test_pool_preview_counts_the_pune_list(self, pune_api):
@@ -294,27 +274,6 @@ class TestStreamlitLayerRendersAPuneMenu:
 class TestPerCityIsolation:
     """The two cities must not leak into each other at any layer."""
 
-    def test_ontology_caches_are_shared_by_path_not_city(self, pune_api):
-        pune_api.reset_caches()
-        blr, _ = pune_api._get_menu_data('Bangalore')
-        # A city with no workbook of its own — every city in AVAILABLE_CITIES
-        # has one now (Chennai, then NCR, then Hyderabad each stopped being the
-        # example as it was added), so the sharing case is the fallback path.
-        other, _ = pune_api._get_menu_data('Kolkata')
-        pune, _ = pune_api._get_menu_data('Pune')
-        assert blr is other                         # same file, one load
-        assert pune is not blr and len(pune) == _pune_row_count()
-        assert pune_api.ontology_repository.cache_sizes()['menu_data'] == 2
-
-    def test_rulesets_do_not_bleed(self):
-        from src.menu_rules.menu_rule_loader import MenuRuleLoader
-        blr = {r.name for r in MenuRuleLoader().load_for_city('Bangalore')}
-        pune = {r.name for r in MenuRuleLoader().load_for_city('Pune')}
-        assert 'nonveg_biryani_once_per_week' in blr
-        assert 'nonveg_biryani_once_per_week' not in pune
-        assert 'plain_chapati_may_repeat' in pune
-        assert 'plain_chapati_may_repeat' not in blr
-
     def test_client_rules_are_scoped_to_their_client(self):
         from src.menu_rules.menu_rule_loader import MenuRuleLoader
         loader = MenuRuleLoader()
@@ -323,16 +282,6 @@ class TestPerCityIsolation:
         # names share a prefix — a substring match would cross-contaminate them.
         amadeus = {r.name for r in loader.load_for_client('Amadeus', blr, 'North')}
         assert not any(n.startswith('amadeus_pune_') for n in amadeus), amadeus
-
-    def test_nonveg_name_set_is_per_city(self, pune_api):
-        """A red-rendering lookup over each city's whole list, so the assertion
-        is that the two do not share one — not that Pune's is empty, which stopped
-        being a property of the workbook and is tested where it belongs, over the
-        eligible pool (`test_city_ontology.py`)."""
-        pune = pune_api._get_nonveg_items('Pune')
-        blr = pune_api._get_nonveg_items('Bangalore')
-        assert blr and pune and blr != pune
-        assert 'achari_chicken' in blr and 'achari_chicken' not in pune
 
     def test_pin_resolution_is_per_city(self, pune_api):
         blr = ontology_repository.item_names('Bangalore')

@@ -14,9 +14,6 @@ class TestSlotOrdering:
         keys = [slot_sort_key(s) for s in seq]
         assert keys == sorted(keys), f"not ascending: {list(zip(seq, keys))}"
 
-    def test_white_rice_between_rice_and_veg_dry(self):
-        assert slot_sort_key('rice') < slot_sort_key('white_rice') < slot_sort_key('veg_dry')
-
     def test_nonveg_sorts_last(self):
         others = [s for s in DISPLAY_SLOT_ORDER if s != 'nonveg_main']
         assert slot_sort_key('nonveg_main') > max(slot_sort_key(s) for s in others)

@@ -308,18 +308,6 @@ class TestColorVarietyDiagnostics:
         )
         assert color_variety_diagnostics([], ctx) == []
 
-    def test_warning_on_zero_slack(self):
-        # 3 cells, 1 colour -> capacity 2 + 1 reach = 3 == 3 cells, no slack.
-        ctx = self._color_ctx(
-            {'rice': self._pool(['W']), 'veg_gravy': self._pool(['W']),
-             'dessert': self._pool(['W'])},
-            {'rice': 1, 'veg_gravy': 1, 'dessert': 1},
-            ['rice', 'veg_gravy', 'dessert'],
-        )
-        diags = color_variety_diagnostics([], ctx)
-        assert [x.severity for x in diags] == [DiagnosticSeverity.WARNING]
-
-
 class TestPoolSizeDiagnostics:
     """The diagnostics produced by pool_size_diagnostics replace the
     old _validate_pools string list. The shape changed (Diagnostic

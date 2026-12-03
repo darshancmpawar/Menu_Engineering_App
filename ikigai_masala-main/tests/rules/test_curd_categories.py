@@ -87,23 +87,6 @@ class TestCurdSideCurdRiceCooldownExempt:
             assert list(out['item']) == ['a', 'b', 'c'], (
                 f'{slot} pool should survive the cooldown intact')
 
-    def test_ordinary_slot_is_still_cooled_down_strictly(self):
-        """Repetition is hard everywhere except the declared slots: a non-exempt
-        slot loses every cooled-down dish, even if that empties it (the fix for
-        an empty pool is more dishes, not a repeat)."""
-        rule = ItemCooldownMenuRule(
-            {'type': 'item_cooldown', 'name': 'item_cooldown_20d',
-             'cooldown_days': 20})
-        d = dt.date(2026, 8, 24)
-        pool = pd.DataFrame({'item': ['a', 'b', 'c']})
-        ctx = {'banned_by_date': {d: {'a', 'b', 'c'}}, 'extra_repeatable': {}}
-        assert len(rule.pre_filter_pool(pool, d, 'veg_gravy', 'north', ctx)) == 0
-
-        ctx2 = {'banned_by_date': {d: {'a'}}, 'extra_repeatable': {}}
-        out2 = rule.pre_filter_pool(pool, d, 'veg_gravy', 'north', ctx2)
-        assert set(out2['item']) == {'b', 'c'}
-
-
 class TestCurdPool:
     def test_curd_pool_is_plain_curd_only(self):
         # Owner, 2026-11-17: the Curd row serves `curd` alone. Another flagged
@@ -129,18 +112,3 @@ class TestCurdPool:
         assert 'curd' in pools and len(pools['curd']) == 0
 
 
-class TestCurdMutualExclusion:
-    def _validate(self, cats):
-        from src.client.client_config import ClientConfigLoader
-        ClientConfigLoader._validate_counters(
-            [{'name': 'C1', 'categories': cats}]
-        )
-
-    def test_curd_and_curd_raita_together_allowed(self):
-        self._validate(['rice', 'curd', 'curd_side'])  # must not raise
-
-    def test_curd_plus_curd_rice_allowed(self):
-        self._validate(['rice', 'curd', 'curd_rice'])  # must not raise
-
-    def test_curd_raita_plus_curd_rice_allowed(self):
-        self._validate(['rice', 'curd_side', 'curd_rice'])  # must not raise

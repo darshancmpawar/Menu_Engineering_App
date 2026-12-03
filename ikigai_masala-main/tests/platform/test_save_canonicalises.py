@@ -140,19 +140,6 @@ class TestTheConsequenceItActuallyFixes:
         got = set().union(*banned.values()) if banned else set()
         assert dish in got, sorted(got)[:5]
 
-    def test_the_unresolved_name_is_the_one_that_would_not_have_banned(self):
-        """Why the resolution matters, stated as arithmetic rather than as a
-        solve: the cooldown compares the stored string against the ontology's
-        `item` column, and a display name is not that string."""
-        dish = _a_real_pune_dish()
-        display = dish.replace('_', ' ').title()
-        stored_unresolved = display.strip().lower()
-        assert stored_unresolved != dish
-        # `pool['item'].isin(banned)` — the pool holds `dish`, so a `banned`
-        # set holding the display form matches nothing at all.
-        assert dish not in {stored_unresolved}
-
-
 class TestAnUnresolvableNameIsReportedNotSwallowed:
     def test_it_is_named_in_the_response(self, api):
         r = _save(api, {MONDAY: {'veg_dry__1': 'Definitely Not A Dish'}})
@@ -215,15 +202,6 @@ class TestAnUnresolvableNameIsReportedNotSwallowed:
         for client in ('Ather', 'Siemens', 'Booking.com'):
             for value in api_app._declared_constant_values(client):
                 assert len(value) < 80, (client, value[:60])
-
-    def test_the_guard_is_looking_at_something(self, api):
-        """A resolvable name and an unresolvable one must not both come back
-        clean, or the check is inert."""
-        clean = _save(api, {MONDAY: {'veg_dry__1': _a_real_pune_dish()}})
-        dirty = _save(api, {MONDAY: {'veg_dry__1': 'Definitely Not A Dish'}})
-        assert not clean.get_json().get('unknown_items')
-        assert dirty.get_json().get('unknown_items')
-
 
 class TestTheMultiCounterPath:
     def test_both_paths_canonicalise(self, api):

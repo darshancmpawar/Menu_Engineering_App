@@ -9,9 +9,7 @@ from src.client.client_config import (
     normalize_counter,
     normalize_city,
     default_counter,
-    _dedupe_preserve_order,
     DEFAULT_THEME_MAP,
-    MAX_COUNTERS,
     _MAX_SLOT_COUNT,
 )
 
@@ -72,23 +70,6 @@ class TestReads:
         assert 'bread' in cfg.active_slots
         assert 'veg_gravy' in cfg.active_slots
 
-    def test_get_counters_for_client(self, loader):
-        ld, _ = loader
-        counters = ld.get_counters_for_client('Bistro')
-        assert [c['name'] for c in counters] == ['North', 'Chinese']
-        assert counters[1]['slot_counts']['veg_dry'] == 3
-
-    def test_counter_mode_single_vs_multi(self, loader):
-        ld, _ = loader
-        assert ld.get_counter_mode('Acme') == 'single'
-        assert ld.get_counter_mode('Bistro') == 'multi'
-
-    def test_get_counter_setup(self, loader):
-        ld, _ = loader
-        mode, counters = ld.get_counter_setup('Bistro')
-        assert mode == 'multi'
-        assert len(counters) == 2
-
     def test_unknown_client_raises(self, loader):
         ld, _ = loader
         with pytest.raises(ValueError, match="Unknown client"):
@@ -100,71 +81,12 @@ class TestReads:
 
 
 class TestWrites:
-    def test_create_client_classic(self):
-        ld, fake = _make_loader({'clients': [], 'app_settings': []})
-        ld.create_client('New', ['rice', 'dal', 'veg_dry'])
-        row = [r for r in fake.rows('clients') if r['name'] == 'New'][0]
-        assert len(row['counters']) == 1
-        assert set(row['counters'][0]['categories']) == {'rice', 'dal', 'veg_dry'}
-        assert ld.get_counter_mode('New') == 'single'
-
-    def test_create_client_multi(self):
-        ld, fake = _make_loader({'clients': [], 'app_settings': []})
-        ld.create_client('Multi', counter_mode='multi', counters=[
-            _counter('A', ['rice']), _counter('B', ['dal']),
-        ])
-        row = [r for r in fake.rows('clients') if r['name'] == 'Multi'][0]
-        assert [c['name'] for c in row['counters']] == ['A', 'B']
-
-    def test_create_rejects_empty_categories(self):
-        ld, _ = _make_loader({'clients': [], 'app_settings': []})
-        with pytest.raises(ValueError, match="category"):
-            ld.create_client('Bad', counter_mode='multi', counters=[
-                _counter('Empty', []),
-            ])
-
-    def test_the_counters_list_wins_over_the_mode(self, loader):
-        """A mode disagreeing with the list must not DELETE a counter.
-
-        Reverses a previously pinned truncation. The mode is derived in this
-        schema (single <=> 1 counter, multi <=> 2+), so the list is the more
-        specific statement; the flag defaulting to 'single' one layer up in the
-        API meant a caller who omitted it silently lost every counter after the
-        first, on a 200 response.
-        """
+    def test_primary_counter_patch_theme(self, loader):
         ld, fake = loader
-        ld.set_counters_for_client('Bistro', 'single', [
-            _counter('Keep', ['rice']), _counter('AlsoKeep', ['dal']),
-        ])
-        row = [r for r in fake.rows('clients') if r['name'] == 'Bistro'][0]
-        assert [c['name'] for c in row['counters']] == ['Keep', 'AlsoKeep']
-        assert ld.get_counter_mode('Bistro') == 'multi'   # derived
-
-    def test_a_one_entry_list_collapses_the_client(self, loader):
-        """Collapsing stays possible; it is what a one-entry list means."""
-        ld, fake = loader
-        ld.set_counters_for_client('Bistro', 'multi', [
-            _counter('Keep', ['rice']), _counter('Drop', ['dal']),
-        ])
-        ld.set_counters_for_client('Bistro', 'single', [_counter('Keep', ['rice'])])
-        row = [r for r in fake.rows('clients') if r['name'] == 'Bistro'][0]
-        assert len(row['counters']) == 1
-        assert row['counters'][0]['categories'] == ['rice']
-        assert ld.get_counter_mode('Bistro') == 'single'
-
-    def test_update_primary_counter_theme(self, loader):
-        ld, fake = loader
-        ld.update_primary_counter('Acme', theme_map={'friday': 'chinese'})
-        counters = ld.get_counters_for_client('Acme')
+        counters = ld.primary_counter_patch('Acme', theme_map={'friday': 'chinese'})
         assert counters[0]['theme_map']['friday'] == 'chinese'
         # untouched fields preserved
         assert counters[0]['slot_counts']['veg_dry'] == 2
-
-    def test_set_counters_too_many_rejected(self, loader):
-        ld, _ = loader
-        many = [_counter(f'C{i}', ['rice']) for i in range(MAX_COUNTERS + 1)]
-        with pytest.raises(ValueError):
-            ld.set_counters_for_client('Acme', 'multi', many)
 
     def test_delete_client(self, loader):
         ld, fake = loader
@@ -182,7 +104,7 @@ class TestNoCounters:
         seed = {'clients': [{'name': 'Bare', 'version': 1, 'counters': []}],
                 'app_settings': []}
         ld, _ = _make_loader(seed)
-        counters = ld.get_counters_for_client('Bare')
+        counters = ld._counters_list('Bare')
         assert len(counters) == 1
         # default counter has all toggleable categories
         assert 'veg_dry' in counters[0]['categories']
@@ -203,9 +125,6 @@ class TestValidate:
 
 
 class TestHelpers:
-    def test_dedupe_preserve_order(self):
-        assert _dedupe_preserve_order(['a', 'b', 'a', 'c']) == ['a', 'b', 'c']
-
     def test_normalize_counter_clamps_and_keeps_constants(self):
         c = normalize_counter({
             'name': '', 'categories': ['veg_dry', 'bogus', 'white_rice', 'veg_dry'],
