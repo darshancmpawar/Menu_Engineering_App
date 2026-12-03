@@ -707,11 +707,11 @@ class TestCorningChakan:
                 assert not starter[day], f'{day} should have no starter'
 
     def test_every_dish_comes_from_the_pune_list(self, sol, pune_df):
-        from src.constants import CONST_SLOTS
         names = set(pune_df['item'].astype(str).str.strip())
         for day in sol.values():
-            for slot, cand in (day.get('items') or {}).items():
-                if slot.split('__')[0] in CONST_SLOTS:
+            for cand in (day.get('items') or {}).values():
+                # Staples and the owner's weekday salad/dressing text are pinned, not chosen.
+                if cand.get('is_pinned'):
                     continue
                 assert cand['item_base'] in names, cand['item_base']
 
