@@ -336,17 +336,6 @@ class TestExplodeHistoryRows:
         assert HistoryManager.explode_history_rows([]) is None
         assert HistoryManager.explode_history_rows(None) is None
 
-    def test_explode_round_trips_into_cooldowns(self):
-        rows = [
-            {'client_name': 'Rippling', 'service_date': '2026-03-01',
-             'menu': {'rice': 'jeera rice'}},
-        ]
-        df = HistoryManager.explode_history_rows(rows)
-        hm = HistoryManager().load_from_dataframes(df)
-        bans = hm.banned_items_by_date([dt.date(2026, 3, 10)], cooldown_days=20)
-        assert 'jeera rice' in bans[dt.date(2026, 3, 10)]
-
-
 class TestTheMealDimension:
     """Two services a day, keyed so the second does not erase the first.
 

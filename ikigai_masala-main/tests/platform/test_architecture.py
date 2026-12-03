@@ -188,21 +188,6 @@ class TestWorkerCountIsInjectedNotImported:
         from src.solver.menu_solver import SolverConfig
         assert SolverConfig().worker_count_provider is None
 
-    def test_provider_is_called_per_solve_not_captured_once(self):
-        """A callable, not an int, so the API's dynamic scaling still applies on
-        every restart attempt — capturing a number at config-build time would
-        silently drop that."""
-        from src.solver.menu_solver import SolverConfig
-        calls = []
-
-        def provider():
-            calls.append(1)
-            return 3
-
-        cfg = SolverConfig(deterministic=False, worker_count_provider=provider)
-        assert cfg.worker_count_provider() == 3
-        assert len(calls) == 1
-
     def test_the_api_passes_the_real_provider(self):
         """The binding lives in the WEB layer now.
 

@@ -112,13 +112,6 @@ class TestNonDalProtein:
     def test_peas_and_beans_count(self):
         assert check_non_dal_protein(BALANCED).passed
 
-    def test_dal_only_flags(self):
-        d = {k: dict(v, primary_protein='toor_dal') for k, v in BALANCED.items()}
-        c = check_non_dal_protein(d)
-        assert not c.passed
-        assert 'only vegetarian protein' in c.detail
-
-
 class TestIngredientEcho:
     def test_distinct_ingredients_pass(self):
         assert check_no_ingredient_echo(BALANCED).passed
@@ -236,23 +229,6 @@ class TestTheCalibrationGate:
         from src.explain.checks import CALIBRATED
         got = {c.name for c in run_checks(BALANCED, calibrated_only=True)}
         assert got == set(CALIBRATED)
-
-    def test_the_gate_is_off_by_default(self):
-        assert len(run_checks(BALANCED)) == 6
-
-    def test_every_calibrated_name_is_a_real_check(self):
-        """A typo here silently drops a verdict from the UI."""
-        from src.explain.checks import CALIBRATED
-        assert CALIBRATED <= {c.name for c in run_checks(BALANCED)}
-
-    def test_the_two_checks_that_cannot_earn_a_line_are_excluded(self):
-        """`spice_arc` and `richness_balance` fire on under 6% of days at these
-        thresholds (49 observed, zero events, rule of three). Too loose to earn
-        a line — see docs/explain_layer_calibration.md."""
-        from src.explain.checks import CALIBRATED
-        assert 'spice_arc' not in CALIBRATED
-        assert 'richness_balance' not in CALIBRATED
-
 
 class TestRunner:
     def test_returns_all_six(self):

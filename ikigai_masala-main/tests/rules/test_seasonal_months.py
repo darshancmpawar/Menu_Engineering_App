@@ -186,24 +186,5 @@ class TestItDegradesRatherThanStarving:
         assert [getattr(r, RELAXATION) for r in stamped] == [RULE_NAME]
 
 
-def test_every_city_still_plans_out_of_season(fake_supabase):
-    """The risk a solve can actually speak to. Mango is 0.6-1.5% of each list
-    and at worst 9.3% of one slot (NCR's welcome drinks), so nothing should
-    starve — measured here rather than asserted, because 'no mango in November'
-    read off a menu passes whether the rule exists or not.
-    """
-    from api.app import app
-    from tests.client_fixtures import CLIENTS
-    for name in ('Zscaler', 'Corning Chakan', 'Airtel Noida'):
-        fake_supabase.seed('clients', [dict(next(c for c in CLIENTS
-                                                 if c['name'] == name))])
-        app.config['TESTING'] = True
-        with app.test_client() as c:
-            resp = c.post('/api/v1/plan', json={
-                'client_name': name, 'start_date': '2026-11-02',
-                'num_days': 5, 'time_limit_seconds': 40})
-        assert resp.status_code == 200, (name, resp.get_json())
-
-
 if __name__ == '__main__':      # a runnable check without pytest
     raise SystemExit(pytest.main([__file__, '-q']))

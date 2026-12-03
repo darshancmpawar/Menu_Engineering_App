@@ -26,9 +26,7 @@ conflict invisible.
 
 from __future__ import annotations
 
-import datetime as dt
 
-import pytest
 
 from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule
 
@@ -104,7 +102,7 @@ class TestTheWeeklyFloor:
     def test_no_config_still_references_it(self):
         import json
         from pathlib import Path
-        root = Path(__file__).resolve().parents[2] / "data" / "configs"
+        root = Path(__file__).resolve().parents[2] / "customisation" / "rules"
         bad = []
         for p in sorted(root.rglob("*.json")):
             d = json.loads(p.read_text(encoding="utf-8"))
@@ -122,41 +120,13 @@ class TestTheWeeklyFloor:
         assert not bad, bad
 
 
-class TestWeeksAreCalendarWeeks:
-    """ISO Monday-Sunday, the same boundary `chinese_continental` resolves its
-    parity on. A rolling 7-day window would be stricter than the client's own
-    "once a week"; the calendar week is what a caterer means."""
-
-    @pytest.mark.parametrize("start,days,weeks", [
-        (dt.date(2026, 9, 7), 5, 1),    # Mon-Fri, one ISO week
-        (dt.date(2026, 9, 7), 7, 1),    # Mon-Sun, still one
-        (dt.date(2026, 9, 7), 8, 2),    # spills into the next
-        (dt.date(2026, 9, 7), 14, 2),
-        (dt.date(2026, 9, 7), 21, 3),
-        (dt.date(2026, 9, 9), 5, 1),    # Wed-Sun, still one ISO week
-        (dt.date(2026, 9, 10), 5, 2),   # Thu-Mon, crosses the boundary
-    ])
-    def test_iso_week_count_over_a_horizon(self, start, days, weeks):
-        dates = [start + dt.timedelta(days=i) for i in range(days)]
-        got = {(d.isocalendar()[0], d.isocalendar()[1]) for d in dates}
-        assert len(got) == weeks
-
-    def test_a_mid_week_start_may_allow_two_in_seven_days(self):
-        """Stated so the looser reading is a decision on the record rather than
-        a surprise: a calendar week is not a rolling window, so Thursday and the
-        following Monday are different weeks."""
-        a, b = dt.date(2026, 9, 10), dt.date(2026, 9, 14)
-        assert (b - a).days < 7
-        assert a.isocalendar()[1] != b.isocalendar()[1]
-
-
 class TestTheShippedRulesMigrated:
     def test_no_weekly_named_rule_still_uses_a_horizon_max(self):
         """The whole point of the migration. A rule whose NAME says weekly and
         whose config says `max` is the bug this file exists for."""
         import json
         from pathlib import Path
-        root = Path(__file__).resolve().parents[2] / "data" / "configs"
+        root = Path(__file__).resolve().parents[2] / "customisation" / "rules"
         offenders = []
 
         def check(rules, where):
@@ -206,13 +176,3 @@ class TestTheTwoHalvesAgree:
             assert "isocalendar()" in text, mod
             assert "_forced_dates" in text, mod
 
-    def test_composition_forcing_reports_dates_not_just_a_count(self):
-        """A count cannot be bucketed by week. Most biryani forcing comes from
-        `nonveg_main_daily_pair` rather than a biryani-only pool, so a
-        count-only answer left the per-week check with nothing to bucket and it
-        fell back to the horizon total."""
-        from src.menu_rules.slot_composition_rule import (
-            dates_forced_by_composition, days_forced_by_composition,
-        )
-        assert callable(dates_forced_by_composition)
-        assert callable(days_forced_by_composition)

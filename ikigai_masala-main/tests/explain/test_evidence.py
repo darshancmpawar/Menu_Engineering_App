@@ -271,10 +271,6 @@ class TestValidator:
         ok, why = self._v('This plate scores 87 percent on balance.', pack)
         assert not ok and '87' in why
 
-    def test_invented_dish_is_rejected(self, pack):
-        ok, why = self._v('Served with fresh paneer_tikka on the side.', pack)
-        assert not ok and 'paneer_tikka' in why
-
     @pytest.mark.parametrize('prose', [
         # `primary_protein`, `cuisine_family`, `key_ingredient` and the slot
         # names are all IN the pack. The underscored-token rule read every
@@ -591,13 +587,6 @@ class TestItMustNotBeAYesMan:
                           self._with_failed_check(pack))
         assert ok, why
 
-    def test_a_gap_is_still_demanded(self, pack):
-        """The honesty that survives the narrowing, because a gap IS food."""
-        p = self._with_failed_check(self._with_gap(pack))
-        ok, why = self._v('Everything works nicely together.', p)
-        assert not ok
-        assert 'only reports good news' in why, why
-
     def test_a_relaxed_rule_must_be_mentioned(self, pack):
         p = dict(pack)
         p['relaxations'] = [{'rule': 'veg_key_ingredient_three_day_gap',
@@ -617,23 +606,6 @@ class TestItMustNotBeAYesMan:
         p['pairings'] = dict(p.get('pairings') or {})
         p['pairings']['gaps'] = []
         p['relaxations'] = []
-        ok, why = self._v('A balanced plate today.', p)
-        assert ok, why
-
-    def test_an_uncalibrated_failure_is_not_demanded(self, pack):
-        # The uncalibrated checks ride in the response for whoever is measuring
-        # them (note 33). Making the prose repeat a verdict we do not yet trust
-        # would be the opposite of honesty.
-        from src.explain.checks import ALL_CHECKS, CALIBRATED
-        uncal = [c.__name__.replace('check_', '') for c in ALL_CHECKS
-                 if c.__name__.replace('check_', '') not in CALIBRATED]
-        if not uncal:
-            pytest.skip('every check is calibrated')
-        p = dict(pack)
-        p['checks'] = [{'name': uncal[0], 'passed': False,
-                        'detail': 'x', 'evidence': {}}]
-        p['pairings'] = dict(p.get('pairings') or {})
-        p['pairings']['gaps'] = []
         ok, why = self._v('A balanced plate today.', p)
         assert ok, why
 

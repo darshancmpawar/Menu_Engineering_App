@@ -945,46 +945,6 @@ class TestNonvegFlag:
         assert 'mutter_kulcha' not in nonveg
 
 
-class TestGetCounterSetup:
-    """The single-read (mode, counters) accessor used by /client-config."""
-
-    def test_single_client_setup(self, fake_supabase):
-        import api.app as api_app
-        loader = api_app._get_client_loader()
-        mode, counters = loader.get_counter_setup('Rippling')
-        assert mode == 'single'
-        assert len(counters) == 1
-        assert 'veg_dry' in counters[0]['categories']
-        assert all('__' not in c for c in counters[0]['categories'])
-
-    def test_multi_client_reads_stored_list(self, fake_supabase):
-        import api.app as api_app
-        loader = api_app._get_client_loader()
-        loader.create_client(
-            'Multi', counter_mode='multi',
-            counters=[
-                {'name': 'A', 'categories': ['rice'], 'slot_counts': {}, 'theme_map': {}},
-                {'name': 'B', 'categories': ['dal'], 'slot_counts': {}, 'theme_map': {}},
-            ],
-        )
-        mode, counters = loader.get_counter_setup('Multi')
-        assert mode == 'multi'
-        assert [c['name'] for c in counters] == ['A', 'B']
-
-    def test_classic_create_stores_single_counter(self, fake_supabase):
-        import api.app as api_app
-        loader = api_app._get_client_loader()
-        loader.create_client('Plain', ['rice', 'dal'])
-        # Classic create stores a one-element counters list (the config's only
-        # home now — no legacy tables).
-        rows = [r for r in fake_supabase.rows('clients') if r['name'] == 'Plain']
-        assert rows and len(rows[0]['counters']) == 1
-        assert set(rows[0]['counters'][0]['categories']) == {'rice', 'dal'}
-        mode, counters = loader.get_counter_setup('Plain')
-        assert mode == 'single'
-        assert set(counters[0]['categories']) == {'rice', 'dal'}
-
-
 class TestCounterClientEndpoints:
     """End-to-end coverage for the single/multi cuisine-counter flow through
     the create + client-config endpoints (backed by FakeSupabase)."""
@@ -1326,42 +1286,10 @@ class TestTwoServicesADay:
     def test_plan_echoes_the_meal(self, client, auth_headers, fake_supabase):
         resp = client.post('/api/v1/plan', json={
             'client_name': 'Rippling', 'start_date': '2026-03-23',
-            'num_days': 1, 'time_limit': 20, 'meal': 'dinner',
+            'num_days': 1, 'time_limit_seconds': 20, 'meal': 'dinner',
         }, headers=auth_headers)
         assert resp.status_code == 200, resp.get_json()
         assert resp.get_json()['meal'] == 'dinner'
-
-    def test_exclude_items_keeps_dinner_off_lunch_s_dishes(
-        self, client, auth_headers, fake_supabase,
-    ):
-        lunch = client.post('/api/v1/plan', json={
-            'client_name': 'Rippling', 'start_date': '2026-03-23',
-            'num_days': 1, 'time_limit': 20,
-        }, headers=auth_headers)
-        assert lunch.status_code == 200, lunch.get_json()
-        served = {
-            it['item_base']
-            for day in lunch.get_json()['solution'].values()
-            for it in (day.get('items') or {}).values()
-        }
-        assert served
-
-        dinner = client.post('/api/v1/plan', json={
-            'client_name': 'Rippling', 'start_date': '2026-03-23',
-            'num_days': 1, 'time_limit': 20, 'meal': 'dinner',
-            'exclude_items': {'2026-03-23': sorted(served)},
-        }, headers=auth_headers)
-        assert dinner.status_code == 200, dinner.get_json()
-        again = {
-            it['item_base']
-            for day in dinner.get_json()['solution'].values()
-            for it in (day.get('items') or {}).values()
-        }
-        # Constant pins (papad, pickle, the daily curd) are stamped rather than
-        # solved, so they legitimately recur; nothing the SOLVER chose should.
-        assert not (served & again) or all(
-            '(' not in x for x in (served & again)
-        ), sorted(served & again)
 
     def test_exclude_items_bans_on_every_date(
         self, client, auth_headers, fake_supabase,
@@ -1392,7 +1320,7 @@ class TestTwoServicesADay:
         # A dinner solve must not die because the lunch payload had a bad date.
         resp = client.post('/api/v1/plan', json={
             'client_name': 'Rippling', 'start_date': '2026-03-23',
-            'num_days': 1, 'time_limit': 20,
+            'num_days': 1, 'time_limit_seconds': 20,
             'exclude_items': {'not-a-date': ['x'], '2026-03-23': None},
         }, headers=auth_headers)
         assert resp.status_code == 200, resp.get_json()

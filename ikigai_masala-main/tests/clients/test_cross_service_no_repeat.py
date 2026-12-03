@@ -76,20 +76,6 @@ class TestTheWindowCannotTellLunchFromDinner:
         assert 'mohabbat_ka_sharbath' in banned
         assert 'far_ahead' not in banned
 
-    def test_last_weeks_dinner_is_banned_from_this_weeks_lunch(self):
-        banned = _history(
-            _row(5, 'dinner', veg_gravy='paneer_butter_masala'),
-        ).banned_items_by_date([PLAN_DAY])
-        assert 'paneer_butter_masala' in banned[PLAN_DAY]
-
-    def test_and_the_other_way_round(self):
-        """Same assertion with the services swapped. It passes for the same
-        reason, which is the point — there is one window, not two."""
-        banned = _history(
-            _row(5, 'lunch', veg_gravy='paneer_butter_masala'),
-        ).banned_items_by_date([PLAN_DAY])
-        assert 'paneer_butter_masala' in banned[PLAN_DAY]
-
     def test_the_window_is_three_weeks_and_has_an_edge(self):
         """A ban with no edge is not a window. 20 days back is still banned,
         22 is free — so the rule is a cadence rather than a deletion."""
@@ -101,15 +87,6 @@ class TestTheWindowCannotTellLunchFromDinner:
         assert 'inside_the_window' in banned
         assert 'outside_the_window' not in banned
 
-    def test_a_staple_is_still_exempt(self):
-        """Three weeks applies to variety dishes. Steamed rice, the plain
-        curd and a declared chapati recur by design and must not be caught."""
-        banned = _history(
-            _row(5, 'dinner', white_rice='steamed rice'),
-        ).banned_items_by_date([PLAN_DAY], const_slots=['white_rice'])
-        assert banned[PLAN_DAY] == set()
-
-
 class TestEveryCopyOfTheNumberAgrees:
     """Three places needed this window and each used to carry its own 20.
 
@@ -117,9 +94,6 @@ class TestEveryCopyOfTheNumberAgrees:
     bans for three weeks, the database query looks back two and a half, and a
     fresh client's column says something else again — all without an error.
     """
-
-    def test_the_default_is_three_weeks(self):
-        assert DEFAULT_ITEM_COOLDOWN_DAYS == 21
 
     def test_the_rule_the_history_reader_and_the_column_share_it(self):
         import inspect

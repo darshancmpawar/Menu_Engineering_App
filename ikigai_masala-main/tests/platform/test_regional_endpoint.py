@@ -110,7 +110,7 @@ class TestPlanningWithARegionPick:
         """
         # Bounded like every other /plan test here. Left at the default 240s
         # these solves alone ran the file past fifteen minutes.
-        body = {'client_name': 'TestClient', 'start_date': '2026-09-21',
+        body = {'client_name': 'Rippling', 'start_date': '2026-09-21',
                 'num_days': 1, 'time_limit_seconds': 15}
         plain = client.post('/api/v1/plan', json=body)
         with_region = client.post(
@@ -124,7 +124,7 @@ class TestPlanningWithARegionPick:
         """Both keys absent when nobody asked for a region, so every existing
         consumer sees byte-for-byte what it saw before."""
         resp = client.post('/api/v1/plan', json={
-            'client_name': 'TestClient',
+            'client_name': 'Rippling',
             'start_date': '2026-09-21',
             'num_days': 1,
             'time_limit_seconds': 15,

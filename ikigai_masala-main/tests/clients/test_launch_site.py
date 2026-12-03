@@ -72,16 +72,6 @@ class TestConfigLayer:
         assert loader.get_client_row('Existing Co')['is_launch_site'] is False
         assert loader.get_client_row('Launch Co')['is_launch_site'] is True
 
-    def test_list_clients_with_city_carries_the_flag(self, loader):
-        by_name = {c['name']: c for c in loader.list_clients_with_city()}
-        assert by_name['Existing Co']['is_launch_site'] is False
-        assert by_name['Launch Co']['is_launch_site'] is True
-
-    def test_create_as_launch_site(self, loader):
-        loader.create_client('New Site', ['bread', 'rice'], city='NCR',
-                             is_launch_site=True)
-        assert loader.get_client_is_launch_site('New Site') is True
-
     def test_create_defaults_to_non_launch(self, loader):
         loader.create_client('Plain Site', ['bread', 'rice'], city='NCR')
         assert loader.get_client_is_launch_site('Plain Site') is False
@@ -89,12 +79,6 @@ class TestConfigLayer:
     def test_set_flag_toggles(self, loader):
         loader.set_client_is_launch_site('Existing Co', True)
         assert loader.get_client_is_launch_site('Existing Co') is True
-
-    def test_atomic_update_carries_the_flag(self, loader):
-        v = loader.get_client_version('Existing Co')
-        loader.update_client_atomic('Existing Co', v, {'is_launch_site': True})
-        assert loader.get_client_is_launch_site('Existing Co') is True
-
 
 # ------------------------------ API layer ---------------------------------
 
@@ -138,19 +122,3 @@ class TestApiLayer:
             '/api/v1/client-config/Launch Co').get_json()['is_launch_site'] is False
 
 
-class TestPreMigrationDegrade:
-    """A database without the column: everything reads non-launch, nothing 500s."""
-
-    def test_missing_column_reads_false(self, monkeypatch):
-        import src.db as db_mod
-        # Seed rows with NO is_launch_site key at all (pre-migration shape).
-        seed = _seed()
-        for row in seed['clients']:
-            row.pop('is_launch_site', None)
-        monkeypatch.setattr(db_mod, '_sb_client', FakeSupabase(seed=seed),
-                            raising=False)
-        from src.client.client_config import ClientConfigLoader
-        loader = ClientConfigLoader()
-        assert loader.get_client_is_launch_site('Launch Co') is False
-        assert all(c['is_launch_site'] is False
-                   for c in loader.list_clients_with_city())

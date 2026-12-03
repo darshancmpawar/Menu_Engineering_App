@@ -488,21 +488,6 @@ class ClientConfigLoader:
             out.append((c['name'], cfg))
         return out
 
-    def get_counters_for_client(self, name: str,
-                                meal: Optional[str] = None) -> List[Dict]:
-        """Return the ordered, normalised list of counter configs (>=1)."""
-        return self._counters_list(name, meal)
-
-    def get_counter_setup(self, name: str, meal: Optional[str] = None):
-        """Return ``(mode, counters)`` in a single ``clients.counters`` read."""
-        counters = self._counters_list(name, meal)
-        mode = 'multi' if len(counters) >= 2 else 'single'
-        return mode, counters
-
-    def get_counter_mode(self, name: str) -> str:
-        """Return 'single' or 'multi', derived from the counter count."""
-        return self.get_counter_setup(name)[0]
-
     def get_client_city(self, name: str) -> Optional[str]:
         """Return the client's city (or ``None`` if unset / pre-migration).
 
@@ -1099,44 +1084,6 @@ class ClientConfigLoader:
                 ) from exc
             raise
 
-    def set_counters_for_client(
-        self, name: str, counter_mode: str, counters: List[Dict],
-    ) -> None:
-        """Persist the full counter configuration for an existing client.
-
-        ``clients.counters`` is the single store — no mirror tables. Writes the
-        normalised list (one counter for single, the whole list for multi).
-        """
-        self._require_client_exists(name)
-        norm = self._counters_from_inputs(None, counter_mode, counters)
-        self._write_counters_column(name, norm)
-
-    def update_primary_counter(
-        self,
-        name: str,
-        *,
-        active_base_slots: List[str] | None = None,
-        slot_counts: Dict[str, int] | None = None,
-        theme_map: Dict[str, str] | None = None,
-    ) -> None:
-        """Apply legacy per-field edits to the primary counter (counters[0]).
-
-        Backward-compat for API clients that PUT ``active_base_slots`` /
-        ``slot_counts`` / ``theme_map`` instead of a full ``counters`` list.
-        Only the provided fields change; the rest of the config is preserved.
-        """
-        counters = self._counters_list(name)
-        primary = dict(counters[0])
-        if active_base_slots is not None:
-            primary['categories'] = active_base_slots
-        if slot_counts is not None:
-            primary['slot_counts'] = slot_counts
-        if theme_map is not None:
-            primary['theme_map'] = theme_map
-        counters[0] = normalize_counter(primary, 0)
-        self._validate_counters(counters)
-        self._write_counters_column(name, counters)
-
     def _write_counters_column(self, name: str, counters: List[Dict]) -> None:
         """Write the ``clients.counters`` JSONB column.
 
@@ -1377,8 +1324,8 @@ class ClientConfigLoader:
     ) -> List[Dict]:
         """Validate + normalise a counters payload without writing it.
 
-        Split out of :meth:`set_counters_for_client` so a caller can validate
-        every field of an update before any of it is persisted.
+        So a caller can validate every field of an update before any of it
+        is persisted.
         """
         return self._counters_from_inputs(None, counter_mode, counters)
 
@@ -1392,8 +1339,9 @@ class ClientConfigLoader:
     ) -> List[Dict]:
         """Return the full counters list with legacy per-field edits applied.
 
-        The write-free half of :meth:`update_primary_counter`, so the legacy
-        API shape can also go through the single atomic update.
+        So the legacy per-field API shape (``active_base_slots`` /
+        ``slot_counts`` / ``theme_map``) also goes through the single atomic
+        update. Only the provided fields change.
         """
         counters = self._counters_list(name)
         primary = dict(counters[0])

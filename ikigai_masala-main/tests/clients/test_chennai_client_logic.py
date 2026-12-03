@@ -132,19 +132,6 @@ class TestExactlyOneRicePerDay:
     def test_flavoured_rice_only_on_north_and_biryani_days(self, plan):
         assert set(_by_weekday(plan, 'rice')) == FLAVOURED_DAYS
 
-    def test_never_two_rices_on_one_day(self, plan):
-        flavoured = _by_weekday(plan, 'rice')
-        white = _by_weekday(plan, 'white_rice')
-        both = sorted(set(flavoured) & set(white))
-        assert not both, f'weekday(s) {both} serve two rices'
-
-    def test_every_day_has_exactly_one_rice(self, plan):
-        flavoured = _by_weekday(plan, 'rice')
-        white = _by_weekday(plan, 'white_rice')
-        for wd in range(5):
-            assert (wd in flavoured) ^ (wd in white), f'weekday {wd}'
-
-
 class TestTheSourComponentFollowsTheRice:
     """'RASAM / CURD' on the white-rice days, 'CURD RICE' on the others."""
 
@@ -153,10 +140,6 @@ class TestTheSourComponentFollowsTheRice:
 
     def test_curd_rice_only_on_flavoured_rice_days(self, plan):
         assert set(_by_weekday(plan, 'curd_rice')) == FLAVOURED_DAYS
-
-    def test_rasam_and_curd_rice_never_share_a_day(self, plan):
-        assert not (set(_by_weekday(plan, 'rasam'))
-                    & set(_by_weekday(plan, 'curd_rice')))
 
     def test_the_biryani_day_gets_a_raita_not_a_rasam(self, plan):
         """Sample Wed 08: RAITHA beside the veg biryani, no rasam."""

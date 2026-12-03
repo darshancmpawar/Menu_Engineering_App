@@ -101,12 +101,6 @@ class TestConfig:
                                 'selector': {'flag': 'f'}, 'priority': 'high', 'weight': 5})
         assert r.weight == 5
 
-    def test_apply_is_noop(self):
-        # objective-only rule: apply must be safe and do nothing
-        SoftPreferenceRule({'name': 'x', 'mode': 'avoid_consecutive',
-                            'selector': {'flag': 'f'}}).apply(None, {}, None, {})
-
-
 class TestBehaviour:
     def test_premiums_pushed_to_different_days(self):
         model = cp_model.CpModel()

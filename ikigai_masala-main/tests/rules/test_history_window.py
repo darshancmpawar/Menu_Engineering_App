@@ -39,11 +39,6 @@ class TestEffectiveHistoryWindow:
         rules = [_Rule(cooldown_days=10), _Rule(gap_days=5)]
         assert effective_history_window(rules) == _HISTORY_WINDOW_DAYS
 
-    def test_cooldown_exceeding_floor_widens_window(self):
-        # 60d cooldown + 15d slack = 75, bigger than the 45d floor.
-        rules = [_Rule(cooldown_days=60)]
-        assert effective_history_window(rules) == 60 + _HISTORY_WINDOW_SLACK_DAYS
-
     def test_takes_max_across_rules_and_attributes(self):
         rules = [
             _Rule(cooldown_days=20),

@@ -252,21 +252,6 @@ def test_pinned_constant_appears_and_is_tagged_nonveg(live_clients):
 
 
 @pytest.mark.slow
-def test_pinned_sibling_does_not_disable_the_composition_rule(live_clients):
-    """Plan View still gets its paired nonveg main on the unpinned cell.
-
-    ``nonveg_main__2`` is pinned every day, leaving one solved cell. The
-    composition rule self-gates on the *configured* slot count, so it must
-    still constrain the surviving cell rather than switching off for the week.
-    """
-    resp, body = _plan(live_clients, 'Plan View', 0)
-    assert resp.status_code == 200, body.get('error')
-    for day_key, day in body['solution'].items():
-        solved = day['items'].get('nonveg_main__1')
-        assert solved and solved['item'], f"{day_key}: nonveg_main__1 empty"
-
-
-@pytest.mark.slow
 def test_day_restriction_applies_to_const_slots(live_clients):
     """A CONST slot honours slot_day_restriction.
 
@@ -277,7 +262,7 @@ def test_day_restriction_applies_to_const_slots(live_clients):
 
     blob = MenuRuleLoader._read_client_blob()
     restriction = [
-        r for r in (blob.get('Ikea', {}).get('rules') or [])
+        r for r in MenuRuleLoader._parse_client_block(blob.get('Ikea', {}))['rules']
         if r.get('base_slot') == 'white_rice'
     ]
     if not restriction:

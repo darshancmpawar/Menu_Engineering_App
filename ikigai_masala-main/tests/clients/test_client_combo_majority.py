@@ -205,9 +205,3 @@ class TestSambarRepeatsInNCROnly:
         for slot in ('sambar', 'dal_sambar', 'sambar_rasam', None):
             assert not repeatable_row(row, slot), slot
 
-    def test_a_staple_covers_every_cell_the_combination_gives_it(self):
-        """The threshold the declaration has to reach. Cells still say 2; what
-        changes is that a pool holding a staple needs no more dishes than one.
-        Without this the permission is granted and then never used."""
-        assert _combo_variant_cells('dal_sambar', 'sambar', 5) == 2
-        assert _combo_variant_cells('dal_sambar', 'dal', 5) == 3

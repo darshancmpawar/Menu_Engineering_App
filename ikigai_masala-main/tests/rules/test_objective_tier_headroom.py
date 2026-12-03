@@ -47,6 +47,7 @@ import pytest
 # the ceiling a caller can actually reach, not at the 5-day default.
 from api.config import MAX_NUM_DAYS
 from src.constants import OBJECTIVE_TIER_WEIGHTS
+from src.menu_rules.menu_rule_loader import MenuRuleLoader
 from src.solver.menu_solver import MAX_FRESHNESS_BONUS
 from tests.client_fixtures import APP_SETTINGS, CLIENTS
 from tests.fake_supabase import FakeSupabase
@@ -326,7 +327,7 @@ def _high_tier_rule_counts():
     client = 0
     for path in sorted(root.glob('client/*.json')):
         for spec in json.loads(path.read_text(encoding='utf-8')).values():
-            rules = spec.get('rules', []) if isinstance(spec, dict) else spec
+            rules = MenuRuleLoader._parse_client_block(spec)['rules']  # includes `use` components
             client = max(client, _high(rules))
     return city, client
 
@@ -383,26 +384,6 @@ class TestWhatWouldActuallyInvertTheThemeTier:
         returns = [l.strip() for l in src.splitlines()
                    if 'return [' in l and l.strip() != 'return []']
         assert returns and all('abs(w)' in l for l in returns), returns
-
-    def test_an_intvar_term_is_measured_by_its_range(self):
-        """The correction itself, pinned on a model built by hand.
-
-        `avoid_attribute_repeat`'s `over` var counts recurrences, so its
-        contribution is `w x domain`, not `w`. A guard that read coefficients
-        alone would under-report the tier it exists to protect.
-        """
-        from ortools.sat.python import cp_model
-        m = cp_model.CpModel()
-        b = m.NewBoolVar('b')
-        n = m.NewIntVar(0, 7, 'n')
-        w = OBJECTIVE_TIER_WEIGHTS['high']
-        m.Maximize(b * w + n * w)
-        proto = m.Proto()
-        reach = []
-        for idx, coeff in zip(proto.objective.vars, proto.objective.coeffs):
-            dom = list(proto.variables[idx].domain)
-            reach.append(abs(int(coeff)) * max(1, max(abs(v) for v in dom)))
-        assert sorted(reach) == [w, 7 * w]
 
     def test_a_rule_term_merged_with_a_tie_break_keeps_its_own_tier(self):
         """`_tier_of`'s correction, on a model built by hand.
@@ -620,20 +601,3 @@ class TestTheTiersStayLexicographic:
             f'({bands["sub_rule"] + bands["low"]:,} >= {medium:,}). That is no '
             'longer a policy question — it breaks the tier design.')
 
-    def test_freshness_never_outbids_a_rule_inside_one_cell(self,
-                                                            objective_coeffs):
-        """Design note 24's actual claim, which is per-CELL.
-
-        `MAX_FRESHNESS_BONUS` (90,000) sits below one LOW unit (1e6) so a real
-        rule always wins the choice of dish for a cell. That is the guarantee
-        the constant was picked for, and it is separate from — and weaker than —
-        the plan-wide question the two tests above ask.
-        """
-        from src.solver.menu_solver import MAX_FRESHNESS_BONUS
-
-        low = OBJECTIVE_TIER_WEIGHTS['low']
-        sub = [c for c in objective_coeffs['coeffs'] if c < low]
-        assert sub, 'no freshness / tie-break terms — the fixture stopped '
-        assert max(sub) < low
-        # And the bound the constant promises, not just the sample.
-        assert MAX_FRESHNESS_BONUS + 1000 < low

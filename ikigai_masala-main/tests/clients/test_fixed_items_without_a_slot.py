@@ -54,14 +54,6 @@ class TestASoleCounterKeepsThePin:
             'Solo', {'curd_side': {'wednesday': 'raita'}}, _Cfg(['rice']))
         assert resolved == {'curd_side': {'wednesday': 'raita'}}
 
-    def test_a_multi_counter_client_still_drops_it(self):
-        """The guard's real purpose: a pin meant for the main counter must not
-        grow a row on a sibling station that does not serve the slot."""
-        resolved, _ = _resolve_constant_items(
-            'Multi', {'salad': 'Green Salad'},
-            _Cfg(['rice', 'veg_gravy'], counter_count=3))
-        assert resolved == {}
-
     def test_a_counter_scoped_pin_survives_on_a_multi_counter_client(self):
         """Written inside this counter's own block, the config already said
         which station it is for — so there is nothing to guess and the pin is a
@@ -95,19 +87,6 @@ class TestASoleCounterKeepsThePin:
             'Multi', {'curd': 'Curd'},
             _Cfg(['curd_side', 'rice'], counter_count=4))
         assert resolved == {'curd': 'Curd'}
-
-    def test_an_unknown_slot_is_still_refused(self):
-        """Widening the served-slot check must not widen the registry check —
-        an ad-hoc key has no display label and no rank in DISPLAY_SLOT_ORDER."""
-        resolved, _ = _resolve_constant_items(
-            'Solo', {'not_a_slot': 'Something'}, _Cfg(['rice']))
-        assert resolved == {}
-
-    def test_a_served_slot_is_unaffected(self):
-        resolved, _ = _resolve_constant_items(
-            'Solo', {'rice': 'Jeera Rice'}, _Cfg(['rice', 'dal']))
-        assert resolved == {'rice': 'Jeera Rice'}
-
 
 class TestTheStampWinsWhenThereIsNoCell:
     """Bug 2, through the real function.

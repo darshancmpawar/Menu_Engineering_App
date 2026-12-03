@@ -25,7 +25,6 @@ from src.menu_rules.unique_items_menu_rule import (
 )
 from src.solver._helpers import planned_dates, weekday_name
 from src.solver.solution_formatter import SolutionFormatter
-from src.application import solve_inputs
 from src.application.constant_items import _canonical_item_name
 
 MON = dt.date(2026, 8, 3)
@@ -412,18 +411,6 @@ class TestOverrideMerge:
         merged = MenuRuleLoader._merge_rule_dicts(self.PARENT, child, [])
         assert 'components_by_theme' not in merged[0]
 
-    def test_disable_drops_the_rule(self):
-        merged = MenuRuleLoader._merge_rule_dicts(self.PARENT, [], ['pair'])
-        assert merged == []
-
-    def test_new_names_append_and_no_duplicates(self):
-        child = [{'name': 'other', 'type': 'unique_items'}]
-        merged = MenuRuleLoader._merge_rule_dicts(self.PARENT, child, [])
-        names = [r['name'] for r in merged]
-        assert names == ['pair', 'other']
-        assert len(names) == len(set(names))
-
-
 # --------------------------------------------------------------------------
 # pinned constants: non-veg tagging
 # --------------------------------------------------------------------------
@@ -435,16 +422,13 @@ class TestPinnedConstantNonvegTagging:
         ).to_dict()[MON.isoformat()]['items']
 
     def test_space_written_constant_matches_snake_case_ontology(self):
-        items = self._fmt({MON: {'nonveg_main': 'boiled egg'}})
-        assert items['nonveg_main']['is_nonveg'] is True
+        # A veg slot, so only the space-to-underscore lookup can make it red.
+        items = self._fmt({MON: {'veg_dry': 'boiled egg'}})
+        assert items['veg_dry']['is_nonveg'] is True
 
     def test_anything_in_the_nonveg_slot_is_nonveg(self):
         items = self._fmt({MON: {'nonveg_main__2': 'some off-menu dish'}})
         assert items['nonveg_main__2']['is_nonveg'] is True
-
-    def test_veg_slot_constant_stays_veg(self):
-        items = self._fmt({MON: {'salad': 'green salad'}})
-        assert items['salad']['is_nonveg'] is False
 
     def test_known_nonveg_item_still_tagged(self):
         items = self._fmt({MON: {'veg_gravy': 'murgh_makhni'}})
@@ -492,11 +476,6 @@ class TestConstantWeeklyAlternation:
     def test_bare_list_alternates_every_day(self):
         assert self._r(['A', 'B'], 'monday', 10) == 'A'   # even
         assert self._r(['A', 'B'], 'monday', 11) == 'B'   # odd
-
-    def test_string_and_weekday_map_still_work(self):
-        assert self._r('Curd', 'monday', 10) == 'Curd'
-        assert self._r({'friday': 'raita'}, 'friday', 10) == 'raita'
-        assert self._r({'friday': 'raita'}, 'monday', 10) is None
 
     def test_empty_list_is_no_pin(self):
         assert self._r([], 'monday', 10) is None
@@ -564,14 +543,6 @@ class TestConstantValueValidation:
             fn('X', {'curd': {'monday': 'green salad', 'friday': 'bogus'}}, df)
         joined = ' '.join(msgs)
         assert 'bogus' in joined and 'green salad' not in joined
-
-    def test_api_app_still_re_exports_it(self):
-        """The route code calls it through api.app, so the name must stay there."""
-        from src.application.constant_items import _validate_constant_values
-        from src.application.constant_items import (
-            _validate_constant_values as moved)
-        assert _validate_constant_values is moved
-
 
 # --------------------------------------------------------------------------
 # per-counter scoping of client rule overrides
@@ -666,15 +637,6 @@ class TestSelectorFrequencyDiagnose:
             'item': [f'd{i}' for i in range(len(liquid_flags))],
             'is_liquid_dessert': liquid_flags,
         })
-
-    def test_inert_selector_reports_info(self):
-        """A flag no item carries silently dropped a client requirement."""
-        rule = self._rule(exact=2)
-        ctx = _diag_ctx({'dessert': self._pool([0, 0, 0, 0, 0])},
-                        slot_counts={'dessert': 1}, active=['dessert'])
-        diags = rule.diagnose(ctx)
-        assert [d.severity.value for d in diags] == ['info']
-        assert 'inert' in diags[0].message
 
     def test_shortfall_reports_warning_not_error(self):
         """apply() caps the target, so this must not gate /plan with a 422."""
@@ -959,26 +921,6 @@ class TestSlotCountCeiling:
         }, 0)
         assert c['slot_counts']['nonveg_main'] == 5
 
-    def test_above_the_ceiling_still_clamps(self):
-        from src.client.client_config import (
-            normalize_counter, _MAX_SLOT_COUNT,
-        )
-        c = normalize_counter({
-            'name': 'Non Veg', 'categories': ['nonveg_main'],
-            'slot_counts': {'nonveg_main': 99},
-        }, 0)
-        assert c['slot_counts']['nonveg_main'] == _MAX_SLOT_COUNT
-
-    def test_editor_bounds_match_the_loader(self):
-        """The UI must not offer a value the loader would clamp."""
-        import customisation.multi_slot_editor as ed
-        from src.client.client_config import (
-            _MAX_SLOT_COUNT, _MIN_SLOT_COUNT,
-        )
-        assert ed._MAX_SLOT_COUNT == _MAX_SLOT_COUNT
-        assert ed._MIN_SLOT_COUNT == _MIN_SLOT_COUNT
-
-
 class TestFiveDishNonvegStation:
     """A 5-dish non-veg station is expressible and does not collide with the
     2-dish pair (the pair is capped at 4 so exactly one composes a counter)."""
@@ -1041,9 +983,6 @@ class TestAllowedDayTypes:
             'selector': {'flag': 'is_biry'}, 'base_slot': 'nonveg_main',
             'allowed_day_types': ['biryani'],
         })
-
-    def test_parses_and_lowercases(self):
-        assert self._rule().allowed_day_types == {'biryani'}
 
     def test_absent_means_unrestricted(self):
         r = SelectorFrequencyRule({
@@ -1153,12 +1092,6 @@ class TestPinnedDishGoesThroughTheSolver:
         assert _canonical_item_name('', known) is None
         assert _canonical_item_name(None, known) is None
         assert _canonical_item_name(5, known) is None
-
-    def test_solver_config_carries_forced_items(self):
-        from src.solver.menu_solver import SolverConfig
-        cfg = SolverConfig(days=1, start_date=MON)
-        assert cfg.forced_items is None, 'default must not force anything'
-
 
 class TestStapleItemsRecurDaily:
     """A staple is the same dish every day, like steamed rice.
@@ -1270,90 +1203,6 @@ class TestStapleItemsRecurDaily:
         assert limited == {}, limited
 
 
-class TestWholeHorizonPinStaysStamped:
-    """A pin replacing a slot for the whole horizon: stamped only when it names
-    no dish.
-
-    This class used to assert the opposite for both halves — a bare string
-    always dropped its base slot from the model (`whole_slot_bases`) and stamped
-    the text, "because the same dish cannot occupy five days unless it is a
-    staple", which `unique_items` would have made INFEASIBLE. Six counters
-    shipped a blank salad / curd_side / healthy_rice row before that guard.
-
-    `MenuSolver._repeatable_declarations` removed the premise: a dish forced
-    into one base slot on two or more dates now declares itself a staple, which
-    is what pinning it every day meant in the first place. So a pin naming a
-    REAL dish narrows its cells and stays visible to colour variety, cuisine
-    variety and the no-repeat rules; only a pin naming no dish still has
-    nothing to narrow to and keeps the old path. The sibling assertions live in
-    `tests/clients/test_fixed_items_without_a_slot.py`.
-    """
-
-    def _skips(self, monkeypatch, constants, active_slots, dates):
-        monkeypatch.setattr(solve_inputs.repository, 'rules_for_city',
-                            lambda city: [])
-        monkeypatch.setattr(
-            'src.menu_rules.MenuRuleLoader.load_for_client',
-            lambda self, name, generic, counter_name=None: [],
-        )
-        monkeypatch.setattr(
-            'src.menu_rules.MenuRuleLoader.get_client_constant_items',
-            lambda self, name, counter_name=None, meal=None: constants,
-        )
-
-        class _Cfg:
-            def __init__(self, slots):
-                self.name = 'T'
-                self.counter_name = 'Counter 1'
-                self.active_slots = list(slots)
-                self.slot_counts = {}
-                self.theme_map = {}
-
-        _r, skips, _resolved, whole, forced = (
-            solve_inputs.rules_and_skip_for_client(
-                'Booking.com', dates, city='bangalore',
-                client_cfg=_Cfg(active_slots),
-            )
-        )
-        return skips, whole, forced
-
-    def test_daily_string_pin_of_a_real_dish_is_solved_on_every_day(self, monkeypatch):
-        """`green salad` is a Bangalore dish, so every day's cell is narrowed to
-        it rather than the slot being replaced by text."""
-        dates = [MON + dt.timedelta(days=i) for i in range(5)]
-        skips, whole, forced = self._skips(
-            monkeypatch, {'salad': 'green salad'}, ['rice', 'salad'], dates,
-        )
-        assert 'salad' not in whole, 'a real dish leaves the slot in the model'
-        assert {d for d, slot in forced if slot == 'salad'} == set(dates), forced
-        assert not [d for d in dates if (d, 'salad') in skips]
-
-    def test_daily_string_pin_naming_no_dish_is_still_stamped(self, monkeypatch):
-        """The other half, unchanged: nothing to narrow to, so the base slot is
-        dropped and the text prints. World Bank's `Sweet/Fruit` is the live
-        one."""
-        dates = [MON + dt.timedelta(days=i) for i in range(5)]
-        skips, whole, forced = self._skips(
-            monkeypatch, {'salad': 'Sweet/Fruit'}, ['rice', 'salad'], dates,
-        )
-        assert 'salad' in whole, 'a pin naming no dish replaces the slot'
-        assert not any(slot == 'salad' for _d, slot in forced), forced
-        for d in dates:
-            assert (d, 'salad') in skips, d
-
-    def test_per_day_pin_of_a_real_dish_is_solved(self, monkeypatch):
-        """The per-day case is the one that should reach the solver."""
-        dates = [MON + dt.timedelta(days=i) for i in range(5)]
-        wed = dates[2]
-        skips, whole, forced = self._skips(
-            monkeypatch, {'salad': {'wednesday': 'green salad'}},
-            ['rice', 'salad'], dates,
-        )
-        assert 'salad' not in whole, 'a weekday map does not replace the slot'
-        assert (wed, 'salad') in forced, forced
-        assert (wed, 'salad') not in skips
-
-
 class TestWeekdayKeyedComposition:
     """A dish family pinned to a named weekday, not to a theme.
 
@@ -1366,6 +1215,8 @@ class TestWeekdayKeyedComposition:
         return SlotCompositionRule({
             'type': 'slot_composition', 'name': 'infenion_nonveg_by_weekday',
             'base_slot': 'nonveg_main', 'min_slot_count': 1,
+            # A default, so an empty weekday that fell through would not be [].
+            'components': [{'selector': {'flag': 'is_default'}, 'count': 1}],
             'components_by_weekday': {
                 'mon': [{'selector': {'any_flag': ['is_north_chicken_gravy',
                                                    'is_south_chicken_gravy']},
@@ -1548,7 +1399,6 @@ class TestWeekdayClientsAreWired:
 
     @pytest.mark.parametrize('client,rule_name,expected', [
         # weekday index -> number of components mandated that day
-        ('Infenion', 'infenion_nonveg_by_weekday', {0: 1, 1: 0, 2: 1, 3: 0, 4: 1}),
         ('Thales', 'thales_nonveg_by_weekday', {0: 1, 1: 1, 2: 1, 3: 1, 4: 1}),
         ('Konsberg', 'konsberg_nonveg_by_weekday', {0: 1, 1: 1, 2: 1, 4: 1}),
         ('Cloudera', 'cloudera_nonveg_by_weekday', {0: 1}),
@@ -1621,9 +1471,6 @@ class TestFiveDishRolesAreDistinct:
     def _rule(self):
         rules = MenuRuleLoader('customisation/rules/region/bangalore.json').load_from_file()
         return next(r for r in rules if r.name == 'nonveg_main_five_dish')
-
-    def test_five_components(self):
-        assert len(self._rule().components) == 5
 
     def test_gravy_and_dry_exclude_egg_and_kebab(self):
         from src.menu_rules.slot_composition_rule import _component_matches

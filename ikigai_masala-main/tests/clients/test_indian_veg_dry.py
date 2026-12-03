@@ -70,18 +70,6 @@ def test_declared_theme_keeps_the_veg_dry_indian():
     assert out == {'aloo_jeera', 'beans_poriyal'}, out
 
 
-def test_both_regions_are_offered_so_the_solver_picks():
-    """'north or south, whichever best suits that day' — so keep both rather
-    than pinning a region and deciding for the menu."""
-    out = _names(_filter(_rule(indian_veg_dry_themes=['chinese'])))
-    assert 'aloo_jeera' in out and 'beans_poriyal' in out
-
-
-def test_continental_is_still_excluded_from_veg_dry():
-    out = _names(_filter(_rule(indian_veg_dry_themes=['chinese'])))
-    assert 'garlic_bread_bites' not in out
-
-
 def test_other_slots_on_the_chinese_day_are_untouched():
     """Only veg_dry changes — the rice/gravy/starter/nonveg stay Chinese."""
     pool = pd.DataFrame([

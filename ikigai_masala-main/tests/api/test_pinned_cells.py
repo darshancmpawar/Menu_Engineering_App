@@ -29,10 +29,9 @@ import datetime as dt
 
 import pytest
 
-from src.constants import CONSTANT_ITEMS
 from src.solver._helpers import cell_is_skipped
 from src.solver.menu_solver import (
-    MenuSolver, _resolve_client_constant, pinned_cells_for_horizon,
+    MenuSolver, pinned_cells_for_horizon,
 )
 
 #: Clients chosen for what they exercise, not for coverage: a plain counter, a
@@ -78,56 +77,6 @@ def solved(fake_supabase):
         return captured
 
     return _run
-
-
-def _pinned_the_old_way(solver, dates, expanded_slots, cells):
-    """`_rows_to_week_plan`'s inline accumulation, from the REAL cells.
-
-    Deliberately a copy of the deleted code rather than a call to the new
-    function — a test that called the thing it is checking would pass on any
-    implementation at all.
-    """
-    cfg = solver.cfg
-    forced = cfg.forced_items or {}
-    client_consts = getattr(cfg, 'client_constant_items', None) or {}
-    const_keys = (list(CONSTANT_ITEMS) if cfg.const_slots is None
-                  else list(cfg.const_slots))
-    solved_by_date = {}
-    for cell in cells:
-        solved_by_date.setdefault(cell.date, set()).add(cell.slot_id)
-
-    pinned = set()
-    for d in dates:
-        day_out = set(solved_by_date.get(d, ()))
-        for k in const_keys:
-            if k not in CONSTANT_ITEMS or cell_is_skipped(solver.skip_cells, d, k):
-                continue
-            day_out.add(k)
-            pinned.add((d, k))
-        pinned.update((d, s) for (fd, s) in forced if fd == d and s in day_out)
-        if client_consts:
-            from src.solver._helpers import week_number, weekday_name
-            weekday = weekday_name(d)
-            for slot, spec in client_consts.items():
-                if (d, slot) in forced:
-                    continue
-                if _resolve_client_constant(
-                        spec, weekday, week_number(d)) is not None:
-                    pinned.add((d, slot))
-    return pinned
-
-
-@pytest.mark.parametrize('client', CLIENTS)
-def test_the_function_matches_what_the_solve_produced(solved, client):
-    got = solved(client)
-    solver = got['solver']
-    expected = _pinned_the_old_way(
-        solver, got['dates'], got['expanded_slots'], got['cells'])
-    assert solver.pinned_cells == expected, (
-        f'{client}: the extracted walk and the stamping loop disagree about '
-        f'which cells are pinned. Only in the function: '
-        f'{sorted(solver.pinned_cells - expected)}; only in the loop: '
-        f'{sorted(expected - solver.pinned_cells)}')
 
 
 @pytest.mark.parametrize('client', CLIENTS)

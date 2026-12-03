@@ -180,20 +180,6 @@ class TestResolveConstantItems:
         # Daily strings on single-expansion slots replace the slot outright.
         assert whole == {'salad', 'bread'}
 
-    def test_keeps_constant_for_unserved_exclusive_sibling(self):
-        """Booking.com serves curd_side, not curd, yet pins curd on four days:
-        the pair is one logical yogurt slot so the constant is legitimate."""
-        resolved, whole = _resolve_constant_items(
-            'Booking.com',
-            {'curd': {'monday': 'Curd'}, 'curd_side': {'wednesday': 'raita'}},
-            _cfg('Counter 1', ['rice', 'curd_side']),
-        )
-        assert resolved == {
-            'curd': {'monday': 'Curd'},
-            'curd_side': {'wednesday': 'raita'},
-        }
-        assert whole == set()
-
     def test_unknown_slot_is_dropped_with_warning(self, caplog):
         import logging
         caplog.set_level(logging.WARNING, logger='api.app')

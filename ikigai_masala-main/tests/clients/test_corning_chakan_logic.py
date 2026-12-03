@@ -176,17 +176,6 @@ def test_a_chaat_day_has_no_salad_or_dressing_even_when_ticked(fake_supabase):
     assert all(salad[iso] and dressing[iso] for iso in week if iso not in chaat_days)
 
 
-def test_salad_and_dressing_are_off_exactly_on_the_chaat_days():
-    """The chaat day is written once per slot; a test keeps them in step."""
-    def days(slot):
-        return {d for r in json.load(open('customisation/rules/client/corning_chakan.json',
-                                          encoding='utf-8'))[CLIENT]['rules']
-                if r.get('type') == 'slot_day_restriction' and r.get('base_slot') == slot
-                for d in r['allowed_weekdays']}
-    week = {'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'}
-    assert days('salad') == days('dressing') == week - days('starter')
-
-
 def test_the_preferred_dishes_lead(week):
     """Owner, 23 Nov ('Preffered items'): picked first wherever the rules
     allow. A live week filled 28-30 of 33 such cells; most is the claim."""

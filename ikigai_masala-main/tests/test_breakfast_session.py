@@ -106,7 +106,7 @@ def _post(meal):
     try:
         return api_app.app.test_client().post('/api/v1/plan', json={
             'client_name': CLIENT['name'], 'start_date': '2026-08-03',
-            'num_days': 5, 'time_limit_sec': 30, 'meal': meal})
+            'num_days': 5, 'time_limit_seconds': 30, 'meal': meal})
     finally:
         mp.undo()
 

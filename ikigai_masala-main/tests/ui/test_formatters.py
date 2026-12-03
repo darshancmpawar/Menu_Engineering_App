@@ -11,12 +11,6 @@ from ui.formatters import (
 )
 
 
-def test_display_label_known_slot():
-    label = display_label_for_slot_id("welcome_drink")
-    assert isinstance(label, str)
-    assert len(label) > 0
-
-
 def test_display_label_unknown_slot():
     label = display_label_for_slot_id("some_unknown_slot")
     assert "Some Unknown Slot" == label

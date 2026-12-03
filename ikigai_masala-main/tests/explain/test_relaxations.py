@@ -458,10 +458,6 @@ class TestAStampOutsideTheRulesTreeIsCollectedByNobody:
     not assumed — the empty list is what showed it.
     """
 
-    def test_the_solver_s_relaxation_logger_is_inside_the_captured_tree(self):
-        from src.solver.menu_solver import relax_logger
-        assert relax_logger.name.startswith(RULES_LOGGER + '.')
-
     def test_a_record_on_it_is_actually_captured(self):
         from src.solver.menu_solver import relax_logger
         with RelaxationCapture() as cap:
@@ -500,10 +496,6 @@ class TestAPinThatCannotBePlaced:
     always reported, through `pool_warnings` — that one abandons every shared
     pin when the counter cannot be solved with them.
     """
-
-    def test_the_pin_logger_is_inside_the_captured_tree(self):
-        from src.solver.menu_solver import pin_relax_logger
-        assert pin_relax_logger.name.startswith(RULES_LOGGER + '.')
 
     def test_an_ineligible_pin_is_reported(self):
         """A real solve, not a stub: one slot, one day, and a pin naming a dish

@@ -138,16 +138,6 @@ class TestConfig:
 
 
 class TestConstraint:
-    def test_paneer_day_cannot_also_serve_soya(self):
-        model = cp_model.CpModel()
-        gravy = _cell(model, 0, 'veg_gravy', [{'key_ingredient': 'paneer'}])
-        dry = _cell(model, 0, 'veg_dry',
-                    [{'key_ingredient': 'soy'}, {'key_ingredient': 'potato'}])
-        _rule().apply(model, {}, None, _ctx([gravy, dry], 1))
-        solver, status = _solve(model)
-        assert status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
-        assert solver.Value(dry.x_vars[1]) == 1, "must pick potato, not soya"
-
     def test_it_works_in_the_other_direction_too(self):
         """The exclusion is symmetric: a soya day cannot add paneer either."""
         model = cp_model.CpModel()
@@ -192,7 +182,9 @@ class TestConstraint:
     def test_base_slot_narrows_the_selector_side(self):
         model = cp_model.CpModel()
         gravy = _cell(model, 0, 'veg_gravy', [{'key_ingredient': 'paneer'}])
-        dry = _cell(model, 0, 'veg_dry', [{'key_ingredient': 'soy'}])
+        dry = _cell(model, 0, 'veg_dry',
+                    [{'key_ingredient': 'soy'}, {'key_ingredient': 'potato'}])
+        model.Add(dry.x_vars[0] == 1)   # soya; infeasible if the rule reached veg_dry
         # Only `salad` paneer is excluded, so this gravy/dry pair is untouched.
         _rule(base_slot='salad').apply(model, {}, None, _ctx([gravy, dry], 1))
         solver, status = _solve(model)

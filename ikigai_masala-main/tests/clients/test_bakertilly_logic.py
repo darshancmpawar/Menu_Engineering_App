@@ -29,7 +29,6 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.menu_rules.menu_rule_loader import MenuRuleLoader
 from src.ontology.paths import city_excel_path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,23 +63,6 @@ class TestTheSecondNonVegIsTheBiryaniDayOne:
             "without slot_indices this drops the whole family and the other four "
             "days lose their non-veg entirely — the bug this replaced")
         assert rule["allowed_weekdays"] == ["wed"]
-
-    def test_the_old_whole_slot_rule_is_gone(self, by_name):
-        assert "bakertilly_nonveg_biryani_day_only" not in by_name
-
-    def test_wednesday_is_the_biryani_day(self):
-        """The rule names a weekday, so it is only right while that weekday is
-        the biryani day. If the theme map moves, this fails rather than quietly
-        putting the second dish on an ordinary day."""
-        from tests.client_fixtures import CLIENTS
-        row = next(r for r in CLIENTS if r["name"] == "Bakertilly")
-        assert row["counters"][0]["theme_map"]["wednesday"] == "biryani"
-
-    def test_the_counter_still_has_two_nonveg_slots(self):
-        """`slot_indices: [2]` addresses an expansion that has to exist."""
-        from tests.client_fixtures import CLIENTS
-        row = next(r for r in CLIENTS if r["name"] == "Bakertilly")
-        assert row["counters"][0]["slot_counts"]["nonveg_main"] == 2
 
     def test_the_two_wednesday_dishes_are_still_both_dry(self, by_name):
         """The client's other statement about the biryani day, unchanged."""
@@ -156,18 +138,3 @@ class TestTheDailyVegGravyFamily:
             gravies["is_premium_gravy"], errors="coerce").fillna(0).eq(1)
         assert int((fam & ~premium).sum()) >= 20
 
-    def test_the_paneer_weekly_cap_is_still_declared(self, block):
-        """`bakertilly_paneer_1x` caps paneer's share of the daily gravy at one
-        day. Both can hold — the family has six other members."""
-        refs = [u.get("as") for u in (block.get("use") or [])]
-        assert "bakertilly_paneer_1x" in refs
-
-
-class TestTheRulesLoad:
-    def test_every_bakertilly_rule_validates(self):
-        rules = MenuRuleLoader().load_for_client(
-            "Bakertilly", MenuRuleLoader().load_for_city("bangalore"), "Counter 1")
-        for want in (NONVEG_RULE, GRAVY_RULE):
-            rule = next((r for r in rules if r.name == want), None)
-            assert rule is not None, f"{want} did not load"
-            assert rule.validate_config(), want

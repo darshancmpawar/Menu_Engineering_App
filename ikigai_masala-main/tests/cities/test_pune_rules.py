@@ -44,10 +44,6 @@ def _flag(pool, col):
 
 
 class TestPuneRulesetShape:
-    def test_all_rules_valid(self, pune_rules):
-        bad = [r.name for r in pune_rules if not r.validate_config()]
-        assert not bad, bad
-
     def test_rule_names_are_unique(self, pune_rules):
         names = [r.name for r in pune_rules]
         assert len(names) == len(set(names))

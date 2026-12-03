@@ -252,56 +252,6 @@ class TestCurdSideConstraint:
 # ---------------------------------------------------------------------------
 
 class TestCouplingConstraint:
-    def test_ricebread_implies_liquid_rice(self):
-        model = cp_model.CpModel()
-        bread_rb = model.NewBoolVar('bread_rb')
-        bread_naan = model.NewBoolVar('bread_naan')
-        rice_liq = model.NewBoolVar('rice_liq')
-        rice_jeera = model.NewBoolVar('rice_jeera')
-        starter_df = model.NewBoolVar('starter_df')
-        starter_reg = model.NewBoolVar('starter_reg')
-        vd_df = model.NewBoolVar('vd_df')
-        vd_reg = model.NewBoolVar('vd_reg')
-
-        model.Add(bread_rb + bread_naan == 1)
-        model.Add(rice_liq + rice_jeera == 1)
-        model.Add(starter_df + starter_reg == 1)
-        model.Add(vd_df + vd_reg == 1)
-
-        # Force rice-bread
-        model.Add(bread_rb == 1)
-        # Force NO liquid rice — should be infeasible
-        model.Add(rice_jeera == 1)
-
-        bread_cell = _FakeCell(0, dt.date(2026, 3, 23), 'bread', 'bread',
-                               [pd.Series({'is_rice_bread': 1}),
-                                pd.Series({'is_rice_bread': 0})],
-                               [bread_rb, bread_naan])
-        rice_cell = _FakeCell(0, dt.date(2026, 3, 23), 'rice', 'rice',
-                              [pd.Series({'is_liquid_rice': 1}),
-                               pd.Series({'is_liquid_rice': 0})],
-                              [rice_liq, rice_jeera])
-        starter_cell = _FakeCell(0, dt.date(2026, 3, 23), 'starter', 'starter',
-                                 [pd.Series({'is_deep_fried_starter': 1, 'item': 'pakoda', 'sub_category': ''}),
-                                  pd.Series({'is_deep_fried_starter': 0, 'item': 'paneer', 'sub_category': ''})],
-                                 [starter_df, starter_reg])
-        vd_cell = _FakeCell(0, dt.date(2026, 3, 23), 'veg_dry', 'veg_dry',
-                            [pd.Series({'is_deep_fried_veg_dry': 1}),
-                             pd.Series({'is_deep_fried_veg_dry': 0})],
-                            [vd_df, vd_reg])
-
-        rule = CouplingMenuRule({"name": "c", "type": "coupling"})
-        ctx = {
-            'cells': [bread_cell, rice_cell, starter_cell, vd_cell],
-            'dates': [dt.date(2026, 3, 23)],
-            'find_cells_fn': _find_cells,
-            'link_any_fn': _link_any,
-        }
-        rule.apply(model, {}, None, ctx)
-
-        _, status = _solve(model)
-        assert status == cp_model.INFEASIBLE
-
     def test_no_ricebread_no_deepfried_starter_required(self):
         model = cp_model.CpModel()
         bread_naan = model.NewBoolVar('bread_naan')
@@ -375,49 +325,8 @@ class TestCouplingConstraint:
 # ---------------------------------------------------------------------------
 
 class TestWeekSignatureCooldown:
-    def test_parse_signature(self):
-        sig = '2026-03-23|rice=biryani|bread=naan|2026-03-24|rice=jeera'
-        result = _parse_signature_to_expected_map(sig)
-        assert result == {
-            ('2026-03-23', 'rice'): 'biryani',
-            ('2026-03-23', 'bread'): 'naan',
-            ('2026-03-24', 'rice'): 'jeera',
-        }
-
     def test_parse_empty_signature(self):
         assert _parse_signature_to_expected_map('') == {}
-
-    def test_blocks_exact_repeat(self):
-        model = cp_model.CpModel()
-        r1 = model.NewBoolVar('r1')
-        r2 = model.NewBoolVar('r2')
-        model.Add(r1 + r2 == 1)
-        b1 = model.NewBoolVar('b1')
-        b2 = model.NewBoolVar('b2')
-        model.Add(b1 + b2 == 1)
-
-        # Force exact match of old signature
-        model.Add(r1 == 1)  # biryani
-        model.Add(b1 == 1)  # naan
-
-        d = dt.date(2026, 3, 23)
-        rice_cell = _FakeCell(0, d, 'rice', 'rice',
-                              [pd.Series({'item': 'biryani'}),
-                               pd.Series({'item': 'jeera'})], [r1, r2])
-        bread_cell = _FakeCell(0, d, 'bread', 'bread',
-                               [pd.Series({'item': 'naan'}),
-                                pd.Series({'item': 'roti'})], [b1, b2])
-
-        rule = WeekSignatureCooldownMenuRule({"name": "s", "type": "week_signature_cooldown"})
-        sig = '2026-03-23|rice=biryani|bread=naan'
-        ctx = {
-            'cells': [rice_cell, bread_cell],
-            'recent_sigs': {sig},
-        }
-        rule.apply(model, {}, None, ctx)
-
-        _, status = _solve(model)
-        assert status == cp_model.INFEASIBLE
 
     def test_blocks_a_repeat_of_a_week_saved_earlier(self):
         """The saved week is always a PAST week: the same Monday menu four

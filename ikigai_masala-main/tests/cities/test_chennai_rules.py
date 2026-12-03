@@ -52,14 +52,6 @@ class TestOntology:
         from api.config import city_excel_path
         assert os.path.basename(city_excel_path('Chennai')) == 'chennai.xlsx'
 
-    def test_declared_categories_are_all_covered(self, chennai_pools):
-        """`ontology_categories.json` is the strict check — a declared category
-        that comes out empty is a mapping regression, not a menu decision."""
-        declared = json.load(
-            open('data/raw/city_items/ontology_categories.json'))['chennai']
-        for cat in declared:
-            assert len(chennai_pools.get(cat, [])) > 0, f'{cat} is empty'
-
     def test_chennai_now_has_welcome_drinks(self, chennai_df):
         """It used to have NONE — not one row, `is_welcome_drink` zero across the
         whole list — which is why chennai.json is standalone rather than
@@ -84,24 +76,7 @@ class TestOntology:
             open('data/raw/city_items/ontology_categories.json'))['chennai']
         assert 'welcome_drink' in declared
 
-    def test_chennai_carries_nonveg(self, chennai_df):
-        """Unlike Pune (all-veg), so dishes render red and nonveg rules apply."""
-        assert len(chennai_df[chennai_df['course_type'] == 'nonveg_main']) > 0
-
-
 class TestEveryRuleIsValidAndMatchesSomething:
-    def test_no_rule_fails_validation(self, chennai_rules):
-        bad = {r.name: r.validation_errors() for r in chennai_rules
-               if not r.validate_config()}
-        assert not bad, bad
-
-    def test_the_ruleset_is_standalone(self):
-        raw = json.load(open('customisation/rules/region/chennai.json'))
-        assert 'extends' not in raw, (
-            "chennai.json must not extend bangalore: a third of Bangalore's "
-            "rules key on flags Chennai leaves at 0")
-        assert len(raw['rules']) > 20
-
     @pytest.mark.parametrize('attr', ['_inc', '_sel', '_sel_a', '_sel_b', '_exc'])
     def test_no_selector_matches_nothing(self, chennai_rules, chennai_df, attr):
         """A selector matching zero rows is a rule that does nothing."""

@@ -94,7 +94,7 @@ def _solve(meal):
     reset_for_tests()
     resp = api_app.app.test_client().post('/api/v1/plan', json={
         'client_name': 'Rippling', 'start_date': MONDAY, 'num_days': 5,
-        'time_limit_sec': 30, 'meal': meal})
+        'time_limit_seconds': 30, 'meal': meal})
     mp.undo()
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()['solution']

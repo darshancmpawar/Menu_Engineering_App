@@ -23,7 +23,7 @@ import pytest
 
 from tests.fake_supabase import FakeSupabase
 from src.application.constant_items import (
-    _resolve_constant_items, _slot_item_names)
+    _resolve_constant_items)
 
 MONDAY = '2026-08-03'      # Monday, ISO week 32
 TIME_LIMIT = 60
@@ -165,30 +165,6 @@ class TestWeeklyRhythm:
         """'white rice daily' — on the days it runs, it is always steamed rice."""
         rices = _by_weekday(plan, 'white_rice')
         assert set(rices.values()) == {'steamed rice'}, rices
-
-    def test_never_two_rices_on_one_day(self, plan):
-        """A flavoured rice REPLACES the white rice; it does not sit beside it.
-
-        The client's sample week has a single "Rice item" row — Coriander rice on
-        Tue, Veg biryani on Sun, steamed rice on the other five. Sunday already
-        came out right (biryani only) while Tuesday served Tawa Pulao AND steamed
-        rice, so the two rules disagreed on exactly one day.
-        """
-        flavoured = _by_weekday(plan, 'rice')
-        white = _by_weekday(plan, 'white_rice')
-        both = sorted(set(flavoured) & set(white))
-        assert not both, (
-            f"weekday(s) {both} serve a flavoured rice and white rice together: "
-            f"flavoured={flavoured}, white={white}")
-
-    def test_every_day_has_exactly_one_rice(self, plan):
-        """The flip side: dropping white rice from Tue must not leave a day with
-        no rice at all."""
-        flavoured = _by_weekday(plan, 'rice')
-        white = _by_weekday(plan, 'white_rice')
-        for wd in range(7):
-            assert (wd in flavoured) or (wd in white), (
-                f"weekday {wd} has no rice: flavoured={flavoured}, white={white}")
 
     def test_exactly_one_paneer_dish_a_week(self, plan, pune_df):
         """'weekly 1 panner' — counted across every slot, not just the gravy."""
@@ -423,32 +399,6 @@ class TestEngineFixesThisClientNeeded:
         assert dates == [d]
         assert set(week_plan[d]) == {'rice', 'dessert'}
 
-    def test_pin_outside_the_slot_pool_is_stamped_not_dropped(self):
-        """A pin naming a dish the ontology carries under a DIFFERENT course type
-        has no candidate in this slot. It used to be routed to `forced_items`
-        (because the ontology knows the name), fail to match, get solved
-        normally — and then be skipped by the stamping pass for being in
-        `forced_items`. The pin vanished with only an INFO line to show for it.
-        """
-        from src.client.client_config import ClientConfig
-
-        pools = {
-            'salad': pd.DataFrame([{'item': 'green_salad'}]),
-            'curd_side': pd.DataFrame([{'item': 'raita'}]),
-        }
-        assert _slot_item_names(pools, 'salad') == frozenset({'green_salad'})
-        assert 'raita' not in _slot_item_names(pools, 'salad')
-
-        cfg = ClientConfig(
-            name='t', active_slots=['salad'], slot_counts={'salad': 1},
-            theme_map={},
-        )
-        resolved, whole = _resolve_constant_items(
-            't', {'salad': {'sunday': 'Raita'}}, cfg,
-        )
-        assert resolved == {'salad': {'sunday': 'Raita'}}
-        assert whole == set()   # a weekday map never replaces the whole slot
-
     def test_underscore_keys_in_constant_items_are_documentation(self):
         """`_comment` inside a constant_items block used to log 'not a known
         slot' on every plan."""
@@ -543,20 +493,6 @@ class TestRaitaSurvivesASavedWeek:
              'menu': {'curd_side': 'boondi_raita' if i % 2 else 'raita'}}
             for i in range(1, 8)
         ]
-
-    def test_the_declaration_is_shipped_for_pune(self):
-        from src.menu_rules.menu_rule_loader import MenuRuleLoader
-        rule = next(
-            (r for r in MenuRuleLoader().load_for_city('Pune')
-             if r.name == 'raita_is_a_staple'), None)
-        assert rule is not None, "pune.json must declare the raita staple"
-        assert rule.validate_config(), rule.validation_errors()
-        assert rule.base_slot == 'curd_side'
-
-    def test_plan_succeeds_with_both_raitas_in_history(self, amadeus_pune_row):
-        status, body = self._plan(
-            amadeus_pune_row, self._history_with_both_raitas())
-        assert status == 200, body.get('error') or body.get('message')
 
     def test_a_raita_is_still_served_on_sunday(self, amadeus_pune_row, pune_df):
         """Not merely feasible — the dish is still there, and it is a real

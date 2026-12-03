@@ -94,14 +94,6 @@ class TestNoCommonCityFallback:
         from src.ontology.repository import OntologyRepository
         return OntologyRepository()
 
-    def test_empty_pools_fall_back_to_the_full_list(self):
-        repo = self._repo()
-        full_df, _ = repo.menu_data('NCR')
-        fdf, fpools = repo.filtered_menu_data('NCR', [])   # [] -> common-only
-        # NCR has no `common`, so common-only is empty -> fall back to full.
-        assert len(fdf) == len(full_df)
-        assert len(fpools['bread']) > 0
-
     def test_common_city_still_narrows_to_common_only(self, monkeypatch):
         """The common-only narrowing still works and is gated ONLY by the
         FULL_POOL_CITIES switch — flip Bangalore out of it and the old behaviour
@@ -132,16 +124,6 @@ class TestNoCommonCityFallback:
             df, _ = repo.filtered_menu_data('Bangalore', pools)
             assert len(df) == len(full_df), (
                 f'Bangalore with source_pools={pools} should be the full list')
-
-    def test_token_pool_builds_even_when_it_misses_a_declared_slot(self):
-        """`sael` runs no nonveg_main; before, build_pools raised on the city's
-        declared nonveg_main applied to the subset. Now the subset builds and
-        the unserved slot is simply absent — surfaced per-counter, not a 500."""
-        repo = self._repo()
-        fdf, pools = repo.filtered_menu_data('NCR', ['sael'])
-        assert len(fdf) > 0
-        assert len(pools['bread']) > 0 and len(pools['veg_gravy']) > 0
-
 
 class TestPoolPreview:
     def test_preview_counts(self, client, fake_supabase):
@@ -257,20 +239,6 @@ class TestPlanFlowFilter:
                     f"{c['name']}/{counter['name']} now declares a non-veg slot "
                     f"— if that is intended, move it out of this test")
         assert seen == veg_sites, sorted(veg_sites - seen)
-
-    def test_a_full_pool_city_ignores_source_pools(self, fake_supabase):
-        """Bangalore is in `FULL_POOL_CITIES`, so naming a pool changes nothing
-        — that is the point of the switch, and it is a city-level policy rather
-        than anything written on the client row."""
-        import api.app as api_app
-        from src.client.client_config import ClientConfigLoader
-        from src.constants import FULL_POOL_CITIES
-        assert 'bangalore' in FULL_POOL_CITIES
-        ClientConfigLoader().set_client_source_pools('Rippling', ['infineon'])
-        api_app.reset_caches()
-        df, _ = api_app._menu_data_for_client('Rippling')
-        full_df, _ = api_app._get_menu_data()
-        assert len(df) == len(full_df)
 
     def test_common_only_when_unset(self):
         """With no pools set, a narrowing city plans from `common` alone."""

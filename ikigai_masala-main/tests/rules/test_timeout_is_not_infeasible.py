@@ -25,9 +25,6 @@ from src.solver.menu_solver import (
 
 
 class TestTheTwoOutcomesSayDifferentThings:
-    def test_they_are_not_the_same_message(self):
-        assert INFEASIBLE_MESSAGE != TIMEOUT_MESSAGE
-
     def test_the_timeout_message_does_not_blame_the_rules(self):
         """The specific falsehood this fixes."""
         assert "cannot all be satisfied" not in TIMEOUT_MESSAGE

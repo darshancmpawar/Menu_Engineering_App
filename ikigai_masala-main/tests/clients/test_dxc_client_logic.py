@@ -82,7 +82,7 @@ def _post(api, path, body):
 def _plan(api, counter_index, start=MONDAY):
     resp = _post(api, '/api/v1/plan', {
         'client_name': 'DXC', 'start_date': start, 'num_days': 5,
-        'time_limit_sec': TIME_LIMIT, 'counter_index': counter_index})
+        'time_limit_seconds': TIME_LIMIT, 'counter_index': counter_index})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()['solution']
 
@@ -116,12 +116,6 @@ def _by_slot(solution, base_slot):
 
 
 # --- both counters plan -----------------------------------------------------
-
-@pytest.mark.parametrize('ci', [0, 1])
-def test_counter_generates(api, ci):
-    sol = _plan(api, ci)
-    assert len(sol) == 5
-
 
 @pytest.mark.parametrize('ci', [0, 1])
 def test_diagnose_has_no_blocking_errors(api, ci):
@@ -188,11 +182,6 @@ def test_curd_side_raita_except_wednesday(api, _blr_df, ci):
 SHARED = ['bread', 'rice', 'sambar', 'rasam', 'curd_side', 'dessert', 'white_rice']
 
 
-def test_shared_categories_are_configured():
-    from src.menu_rules import MenuRuleLoader
-    assert MenuRuleLoader().get_shared_categories('DXC') == SHARED
-
-
 def test_client_config_exposes_shared_categories(api):
     from api.rate_limit import reset_for_tests
     reset_for_tests()
@@ -216,7 +205,7 @@ def test_common_categories_identical_across_counters(api):
 
     resp = _post(api, '/api/v1/plan', {
         'client_name': 'DXC', 'start_date': MONDAY, 'num_days': 5,
-        'time_limit_sec': TIME_LIMIT, 'counter_index': 1,
+        'time_limit_seconds': TIME_LIMIT, 'counter_index': 1,
         'shared_items': shared})
     assert resp.status_code == 200, resp.get_json()
     sol1 = resp.get_json()['solution']
@@ -236,7 +225,7 @@ def test_sync_leaves_non_shared_slots_independent(api):
     shared = shared_items_from_solution(sol0, SHARED)
     resp = _post(api, '/api/v1/plan', {
         'client_name': 'DXC', 'start_date': MONDAY, 'num_days': 5,
-        'time_limit_sec': TIME_LIMIT, 'counter_index': 1,
+        'time_limit_seconds': TIME_LIMIT, 'counter_index': 1,
         'shared_items': shared})
     sol1 = resp.get_json()['solution']
     nonveg = [m['item_base'] for day in sol1.values()

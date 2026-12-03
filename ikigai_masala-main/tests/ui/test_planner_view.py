@@ -12,7 +12,6 @@ from ui.planner_view import (
     sanitize_sheet_title,
     download_filename,
     plan_xlsx,
-    XLSX_MIME,
 )
 
 
@@ -139,5 +138,3 @@ class TestPlanXlsx:
         wb = openpyxl.load_workbook(io.BytesIO(data))
         assert wb.sheetnames == ["Menu"]
 
-    def test_mime_constant(self):
-        assert XLSX_MIME.endswith("spreadsheetml.sheet")

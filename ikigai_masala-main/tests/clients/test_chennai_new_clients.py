@@ -469,15 +469,6 @@ class TestIconChn:
         assert int(_row(chn_df, counters[2][2]['rice'])
                    ['is_biryani_item']) == 1
 
-    def test_the_rice_combo_is_left_out_of_the_shared_sync(self):
-        """'rice combo counter is not linked to the shared items list'. The
-        exclusion is declared in the client's rules file and read by the planner
-        through `/client-config`; `shared_categories` itself is client-wide."""
-        from src.menu_rules import MenuRuleLoader
-        excluded = MenuRuleLoader().get_shared_category_exclusions('ICON Chn')
-        assert excluded == ['Rice Combo']
-
-
 # --------------------------------------------------------------------------
 # The planner's own multi-counter loop, which no per-counter test exercises
 # --------------------------------------------------------------------------

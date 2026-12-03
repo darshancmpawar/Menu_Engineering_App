@@ -141,7 +141,7 @@ def _plan(api, name, start=MONDAY, num_days=5):
     reset_for_tests()
     resp = api.app.test_client().post('/api/v1/plan', json={
         'client_name': name, 'start_date': start, 'num_days': num_days,
-        'time_limit_sec': TIME_LIMIT})
+        'time_limit_seconds': TIME_LIMIT})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()['solution']
 
@@ -581,7 +581,7 @@ def sol():
         reset_for_tests()
         resp = api_app.app.test_client().post('/api/v1/plan', json={
             'client_name': 'Corning Chakan', 'start_date': MONDAY,
-            'num_days': 7, 'time_limit_sec': TIME_LIMIT})
+            'num_days': 7, 'time_limit_seconds': TIME_LIMIT})
         assert resp.status_code == 200, resp.get_json()
         yield resp.get_json()['solution']
     finally:

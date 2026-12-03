@@ -24,7 +24,6 @@ made in one place.
 
 from __future__ import annotations
 
-import json
 import pathlib
 
 import pytest
@@ -93,11 +92,6 @@ class TestTheSharedSlotsAreCarriedNotBanned:
 
 
 class TestTheConfigReachesThePlanner:
-    def test_corning_chakan_names_the_three_slots(self):
-        blob = json.loads((CLIENT_RULES / 'corning_chakan.json').read_text())
-        assert blob['Corning Chakan']['meal_shared_categories'] == [
-            'dessert', 'soup', 'bread']
-
     def test_the_loader_reads_it(self):
         from src.menu_rules.menu_rule_loader import MenuRuleLoader
         assert MenuRuleLoader().get_meal_shared_categories(

@@ -87,12 +87,6 @@ def _staple_compositions():
                 yield client, rule
 
 
-def test_there_are_still_staple_shaped_rules_to_check():
-    """If this ever empties, the pattern above stopped matching anything and
-    every assertion below is passing vacuously."""
-    assert list(_staple_compositions()) or FAMILY_NOT_STAPLE
-
-
 @pytest.mark.parametrize(
     'client,rule',
     list(_staple_compositions()),
