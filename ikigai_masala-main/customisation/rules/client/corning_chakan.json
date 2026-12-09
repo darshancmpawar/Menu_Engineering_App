@@ -59,10 +59,13 @@
         "max": 0
       },
       {
-        "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is.",
+        "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is. Owner, 9 Dec: 'sprout 2 a week only', dry or gravy (the Wednesday menu's Matki Dry counts), so the cap now covers both rows.",
         "name": "corning_chakan_sprouts_gravy_twice_weekly",
         "type": "selector_frequency",
-        "base_slot": "veg_gravy",
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ],
         "selector": {
           "name_contains": [
             "sprout",
@@ -72,12 +75,22 @@
         "max_per_week": 2
       },
       {
-        "_comment": "'Paneer gravy should be included once a week across all meal sessions.' Exactly one day, so it is a floor as well as a cap — the client asked for the dish, not merely for a limit. Pune carries 18 paneer gravies.",
+        "_comment": "'Paneer gravy should be included once a week across all meal sessions.' Exactly one day, so it is a floor as well as a cap — the client asked for the dish, not merely for a limit. Pune carries 18 paneer gravies. Since 9 Dec the Wednesday theme menu can carry the week's paneer as a DRY (Saoji Paneer, Paneer Bhurji: menus 5, 9 and 10), and 'paneer/kofta once a week' below then leaves no room for a gravy as well; every such week was INFEASIBLE. So the once-a-week dish is a paneer gravy OR a paneer dry, and the rule after the next keeps paneer dries off every day but Wednesday, where only the theme menu puts one. Other weeks are unchanged: exactly one paneer gravy.",
         "name": "corning_chakan_paneer_gravy_weekly",
         "type": "selector_frequency",
-        "base_slot": "veg_gravy",
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ],
         "selector": {
-          "flag": "is_paneer_gravy"
+          "any_of": [
+            {
+              "flag": "is_paneer_gravy"
+            },
+            {
+              "key_ingredient": "paneer"
+            }
+          ]
         },
         "exact": 1
       },
@@ -96,6 +109,23 @@
           ]
         },
         "max_per_week": 1
+      },
+      {
+        "_comment": "A paneer dry only from the Wednesday theme menu (owner, 9 Dec). Without it the solver could meet the paneer rule above with a dry on an ordinary week instead of the gravy the client asked for. Wednesday's veg dry is always pinned, so the solver never picks one there either.",
+        "name": "corning_chakan_paneer_dry_only_on_wednesday",
+        "type": "selector_frequency",
+        "base_slot": "veg_dry",
+        "selector": {
+          "key_ingredient": "paneer"
+        },
+        "forbidden_weekdays": [
+          "mon",
+          "tue",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ]
       },
       {
         "_comment": "'Mixed-veg, veg kurma and veg kofta gravies should be served maximum twice a week.' The client stated a COMBINED number, so it gets its own rule over the union; Pune's ruleset separately caps each of the three at one day, which is stricter and stays in force. Written out because a future relaxation of a city rule must not silently relax the client's requirement too.",
@@ -179,13 +209,14 @@
         ]
       },
       {
-        "_comment": "'Either flavour rice or white rice on a day, not both' — the flavoured-rice slot runs Monday, Tuesday, Thursday, Friday and Sunday. Same shape as Amadeus Pune (and Gartner, Ikea, Stryker NCR): two day-restrictions whose weekday lists are exact COMPLEMENTS, rather than a mutual exclusion between the two slots, so the pair can never both drop and leave a day with no rice at all. Before this both slots ran every day — a real 7-day solve served a flavoured rice AND steamed rice on all seven, which is what the client was reporting. Five flavoured days is the top of the stated 'four to five'. The days are fixed rather than solver-chosen because `white_rice` is a stamped constant, not a candidate the solver picks (src/constants.py CONST_SLOTS), so nothing in the model can trade one against the other. Standing the slot down on Wednesday costs no themed rice: this counter's theme_map makes Wednesday SOUTH, not biryani, and the biryani and khichdi cadences below still have five days to land on.",
+        "_comment": "'Either flavour rice or white rice on a day, not both' — the flavoured-rice slot runs Monday, Tuesday, Thursday, Friday and Sunday. Same shape as Amadeus Pune (and Gartner, Ikea, Stryker NCR): two day-restrictions whose weekday lists are exact COMPLEMENTS, rather than a mutual exclusion between the two slots, so the pair can never both drop and leave a day with no rice at all. Before this both slots ran every day — a real 7-day solve served a flavoured rice AND steamed rice on all seven, which is what the client was reporting. Five flavoured days is the top of the stated 'four to five'. The days are fixed rather than solver-chosen because `white_rice` is a stamped constant, not a candidate the solver picks (src/constants.py CONST_SLOTS), so nothing in the model can trade one against the other. Standing the slot down on Wednesday costs no themed rice: this counter's theme_map makes Wednesday SOUTH, not biryani, and the biryani and khichdi cadences below still have five days to land on. Wednesday is allowed too since 9 Dec: the Wednesday theme menu decides which rice that day (a flavoured rice on eight of its ten weeks, white rice on the other two), by pinning one and turning the other off. The rule name keeps its old days so saved references still match.",
         "name": "corning_chakan_flavour_rice_mon_tue_thu_fri_sun",
         "type": "slot_day_restriction",
         "base_slot": "rice",
         "allowed_weekdays": [
           "mon",
           "tue",
+          "wed",
           "thu",
           "fri",
           "sun"
@@ -404,7 +435,7 @@
         }
       },
       {
-        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name.",
+        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name. Owner, 9 Dec: aloo is a DRY veg, never a gravy (rule below). Both rows stay counted here so the Wednesday sheet's Alu Chi Bhaji (a gravy, menu 1) is that week's one aloo.",
         "name": "corning_chakan_aloo_once_a_week",
         "type": "selector_frequency",
         "meals": [
@@ -432,6 +463,38 @@
         "min_per_week": 1,
         "max_per_week": 1,
         "once_a_day_across_services": true
+      },
+      {
+        "_comment": "Owner, 9 Dec: 'aloo in dry and not in gravy'. Wednesday is left out because its gravy is always the theme menu's, which the owner fixed.",
+        "name": "corning_chakan_aloo_dry_not_gravy",
+        "type": "selector_frequency",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": "veg_gravy",
+        "selector": {
+          "any_of": [
+            {
+              "key_ingredient": "potato"
+            },
+            {
+              "name_contains": [
+                "aloo",
+                "batata",
+                "potato"
+              ]
+            }
+          ]
+        },
+        "forbidden_weekdays": [
+          "mon",
+          "tue",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ]
       },
       {
         "_comment": "Owner, 1 Dec: try to avoid the same key ingredient through the week, across veg dry and veg gravy. Soft: each repeat in a week costs, it never fails a plan.",
@@ -924,7 +987,7 @@
         }
       },
       {
-        "_comment": "Owner, 23 Nov ('Preffered items' sheet): the planner picks these first wherever the rules allow and fills the rest from the Pune list. A preference, not a limit (owner chose it): 27 dry vegs cannot fill 14 meals a week under the 20-day no-repeat. Names are the Pune list's (map reviewed with the owner, 23 Nov).",
+        "_comment": "Owner, 23 Nov ('Preffered items' sheet): the planner picks these first wherever the rules allow and fills the rest from the Pune list. A preference, not a limit (owner chose it): 27 dry vegs cannot fill 14 meals a week under the 20-day no-repeat. Names are the Pune list's (map reviewed with the owner, 23 Nov). Owner, 9 Dec ('daily menu options.xlsx', the same dishes): every day but Wednesday is generated from this list, so it is now HIGH, above freshness and key-ingredient variety; another dish appears only where the rules leave no listed one (20-day no-repeat, dinner not repeating lunch).",
         "name": "corning_chakan_preferred_dishes",
         "type": "soft_preference",
         "mode": "prefer_cells",
@@ -932,7 +995,7 @@
           "lunch",
           "dinner"
         ],
-        "priority": "low",
+        "priority": "high",
         "base_slot": [
           "veg_dry",
           "veg_gravy",
@@ -1209,9 +1272,28 @@
       }
     ],
     "constant_items_by_meal": {
-      "_comment": "'Indian Bread staple only Chapati' — the same dish every day, which is what this fleet's rulebooks mean by a staple ('like white rice and pickle'). A pin, not a rule: a `slot_composition` or a `repeatable_items` on the chapati FAMILY would let the slot rotate between plain, palak, carrot and beetroot chapati, which is a variety rule where the client asked for one bread. Pinned to `chapati`, which is a real Pune row; `phulka` is the other dish Pune's R36 staple exemption names and it is not pinned, so the pin alone decides. Same shape as ICON Chn, DXC, SAEL and Corning NCR. Lunch and dinner only: a client-wide pin would also print at breakfast and snacks. Owner, 23 Nov ('Corning Menu option.xlsx'): salad and dressing fixed by weekday, the same at lunch and dinner. Thursday has none: it is the chaat day (owner). Dressing is its own row, not the chutney (owner: 'chutney and dressing are not the same').",
+      "_comment": "'Indian Bread staple only Chapati' — the same dish every day, which is what this fleet's rulebooks mean by a staple ('like white rice and pickle'). A pin, not a rule: a `slot_composition` or a `repeatable_items` on the chapati FAMILY would let the slot rotate between plain, palak, carrot and beetroot chapati, which is a variety rule where the client asked for one bread. Pinned to `chapati`, which is a real Pune row; `phulka` is the other dish Pune's R36 staple exemption names and it is not pinned, so the pin alone decides. Same shape as ICON Chn, DXC, SAEL and Corning NCR. Lunch and dinner only: a client-wide pin would also print at breakfast and snacks. Owner, 23 Nov ('Corning Menu option.xlsx'): salad and dressing fixed by weekday, the same at lunch and dinner. Thursday has none: it is the chaat day (owner). Dressing is its own row, not the chutney (owner: 'chutney and dressing are not the same'). Owner, 9 Dec ('WEDNESDAY Theme based menu options.xlsx'): Wednesday is one of ten fixed theme menus, the same at lunch and dinner, never solver-picked. Each Wednesday list is indexed by week number % 10 and runs the sheet BACKWARDS: 16 Dec 2026 is menu 10, 23 Dec menu 9 ... menu 1, then menu 10 again. Menus 1 and 5 serve plain (white) rice, the rest a flavoured rice; \"\" turns a slot off for that week. A name with no row in its slot (Rasam in the dal row, Pav Bhaji in dry veg, Chapati + Mix Veg) prints verbatim. The sheet's empty salad row keeps the weekday salad above. Owner, 9 Dec: the sheet's Speciality prints as its own first row (`speciality`, a fixed-text row) on Wednesday, on screen and in Excel; every sheet name is a real dish in its row (Rassam is the sheet's spelling).",
       "lunch": {
-        "bread": "chapati",
+        "bread": {
+          "monday": "chapati",
+          "tuesday": "chapati",
+          "wednesday": [
+            "Chapati",
+            "Paratha",
+            "Paratha",
+            "Ghee Paratha",
+            "Pav + Chapati",
+            "Ajwain Chapati",
+            "Paratha",
+            "Ghee Paratha",
+            "Chapati + Mix Veg",
+            "Chapati"
+          ],
+          "thursday": "chapati",
+          "friday": "chapati",
+          "saturday": "chapati",
+          "sunday": "chapati"
+        },
         "salad": {
           "monday": "Iceberg lettuce, cottage cheese, zucchini, boiled fresh beans, bell peppers, American corn",
           "tuesday": "Tomato, beetroot, cucumber, boiled peanuts, capsicum, boiled chana",
@@ -1227,10 +1309,155 @@
           "friday": "Vinaigrette, ginger sesame, honey mustard sauce",
           "saturday": "Herby lemon vinaigrette, creamy dill mayo sauce, peanut dressing",
           "sunday": "Vinaigrette, ginger sesame, honey mustard sauce"
+        },
+        "veg_dry": {
+          "wednesday": [
+            "Matki Dry Masala",
+            "Paneer Bhurjee",
+            "Saoji Paneer",
+            "Avial",
+            "Pav Bhaji",
+            "Tandoori Gobi",
+            "Saoji Paneer",
+            "Veg Poriyal",
+            "Veg Hakka Noodles",
+            "Kurkuri Bhendi"
+          ]
+        },
+        "veg_gravy": {
+          "wednesday": [
+            "Alu Ch Bhaji",
+            "Sarso Ka Saag",
+            "Patodi",
+            "Veg Chettinad Curry",
+            "Stuffed Capsicum",
+            "Veg Omelette Curry",
+            "Patodi",
+            "Tomato Curry",
+            "Veg Manchurian Dry",
+            "Paneer Pasanda"
+          ]
+        },
+        "dal": {
+          "wednesday": [
+            "Ghee Waran",
+            "Dal Makhani",
+            "Maharashtrian Dahi Kadhi",
+            "Rassam",
+            "Dalcha",
+            "Masala Dal",
+            "Katachi Amati",
+            "Rassam",
+            "Cream of Burnt Garlic Soup",
+            "Hyderabadi Shorba"
+          ]
+        },
+        "rice": {
+          "wednesday": [
+            "",
+            "Special Jeera Rice",
+            "Nagpuri Vada Bhat",
+            "Lemon Rice",
+            "Veg Dum Biryani",
+            "Nawabi Pulao",
+            "",
+            "Pulihora Rice",
+            "Schezwan Fried Rice",
+            "Veg Masoor Biryani"
+          ]
+        },
+        "white_rice": {
+          "wednesday": [
+            "steamed rice",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "steamed rice",
+            "",
+            "",
+            ""
+          ]
+        },
+        "papad": {
+          "wednesday": [
+            "Rice Papad",
+            "Fryums",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad"
+          ]
+        },
+        "chutney": {
+          "wednesday": [
+            "Thecha Chutney",
+            "Lasoon Chutney",
+            "Thecha Chutney",
+            "Beetroot Pachadi",
+            "Dahi Raita with Tadka",
+            "Tomato Chutney",
+            "Thecha Chutney",
+            "Cucumber Pachadi",
+            "Schezwan Chutney",
+            "Tomato Chutney"
+          ]
+        },
+        "dessert": {
+          "wednesday": [
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Moong Dal Halwa",
+            "Moong Dal Halwa",
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Shahi Tukda",
+            "Stuffed Kala Jamun"
+          ]
+        },
+        "speciality": {
+          "wednesday": [
+            "Maharashtrian",
+            "Punjabi",
+            "Maharashtrian",
+            "South Indian",
+            "Chowpati",
+            "Punjabi",
+            "Maharashtrian",
+            "South Indian",
+            "Chinese",
+            "Punjabi"
+          ]
         }
       },
       "dinner": {
-        "bread": "chapati",
+        "bread": {
+          "monday": "chapati",
+          "tuesday": "chapati",
+          "wednesday": [
+            "Chapati",
+            "Paratha",
+            "Paratha",
+            "Ghee Paratha",
+            "Pav + Chapati",
+            "Ajwain Chapati",
+            "Paratha",
+            "Ghee Paratha",
+            "Chapati + Mix Veg",
+            "Chapati"
+          ],
+          "thursday": "chapati",
+          "friday": "chapati",
+          "saturday": "chapati",
+          "sunday": "chapati"
+        },
         "salad": {
           "monday": "Iceberg lettuce, cottage cheese, zucchini, boiled fresh beans, bell peppers, American corn",
           "tuesday": "Tomato, beetroot, cucumber, boiled peanuts, capsicum, boiled chana",
@@ -1246,12 +1473,139 @@
           "friday": "Vinaigrette, ginger sesame, honey mustard sauce",
           "saturday": "Herby lemon vinaigrette, creamy dill mayo sauce, peanut dressing",
           "sunday": "Vinaigrette, ginger sesame, honey mustard sauce"
+        },
+        "veg_dry": {
+          "wednesday": [
+            "Matki Dry Masala",
+            "Paneer Bhurjee",
+            "Saoji Paneer",
+            "Avial",
+            "Pav Bhaji",
+            "Tandoori Gobi",
+            "Saoji Paneer",
+            "Veg Poriyal",
+            "Veg Hakka Noodles",
+            "Kurkuri Bhendi"
+          ]
+        },
+        "veg_gravy": {
+          "wednesday": [
+            "Alu Ch Bhaji",
+            "Sarso Ka Saag",
+            "Patodi",
+            "Veg Chettinad Curry",
+            "Stuffed Capsicum",
+            "Veg Omelette Curry",
+            "Patodi",
+            "Tomato Curry",
+            "Veg Manchurian Dry",
+            "Paneer Pasanda"
+          ]
+        },
+        "dal": {
+          "wednesday": [
+            "Ghee Waran",
+            "Dal Makhani",
+            "Maharashtrian Dahi Kadhi",
+            "Rassam",
+            "Dalcha",
+            "Masala Dal",
+            "Katachi Amati",
+            "Rassam",
+            "Cream of Burnt Garlic Soup",
+            "Hyderabadi Shorba"
+          ]
+        },
+        "rice": {
+          "wednesday": [
+            "",
+            "Special Jeera Rice",
+            "Nagpuri Vada Bhat",
+            "Lemon Rice",
+            "Veg Dum Biryani",
+            "Nawabi Pulao",
+            "",
+            "Pulihora Rice",
+            "Schezwan Fried Rice",
+            "Veg Masoor Biryani"
+          ]
+        },
+        "white_rice": {
+          "wednesday": [
+            "steamed rice",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "steamed rice",
+            "",
+            "",
+            ""
+          ]
+        },
+        "papad": {
+          "wednesday": [
+            "Rice Papad",
+            "Fryums",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad",
+            "Rice Papad"
+          ]
+        },
+        "chutney": {
+          "wednesday": [
+            "Thecha Chutney",
+            "Lasoon Chutney",
+            "Thecha Chutney",
+            "Beetroot Pachadi",
+            "Dahi Raita with Tadka",
+            "Tomato Chutney",
+            "Thecha Chutney",
+            "Cucumber Pachadi",
+            "Schezwan Chutney",
+            "Tomato Chutney"
+          ]
+        },
+        "dessert": {
+          "wednesday": [
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Moong Dal Halwa",
+            "Moong Dal Halwa",
+            "Shrikhand",
+            "Stuffed Kala Jamun",
+            "Shahi Tukda",
+            "Stuffed Kala Jamun"
+          ]
+        },
+        "speciality": {
+          "wednesday": [
+            "Maharashtrian",
+            "Punjabi",
+            "Maharashtrian",
+            "South Indian",
+            "Chowpati",
+            "Punjabi",
+            "Maharashtrian",
+            "South Indian",
+            "Chinese",
+            "Punjabi"
+          ]
         }
       }
     },
     "display": {
       "_comment": "Owner, 24 Nov: Corning Chakan's row order and names, on screen and in the Excel export. Lunch and dinner share them. Flavoured rice (Mon/Tue/Thu/Fri/Sun) and white rice (Wed/Sat) never fall on the same day, so both rows read Rice and sit together. The starter row is the Thursday chaat.",
       "order": [
+        "speciality",
         "veg_dry",
         "veg_gravy",
         "dal",
@@ -1267,6 +1621,7 @@
         "dessert"
       ],
       "labels": {
+        "speciality": "Speciality",
         "veg_dry": "Dry Veg",
         "veg_gravy": "Gravy Veg",
         "dal": "Dal",

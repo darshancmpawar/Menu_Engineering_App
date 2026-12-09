@@ -596,6 +596,10 @@ Breakfast and snacks never copy the lunch counter (PR #159). Each breakfast or s
 - **Fixed text rows.** White Rice, Pickle and Dressing are stamped after the solve, never chosen.
 - **`constant_items`.** A slot pinned to a dish or text for the whole plan or on given weekdays, across every service. A pin naming a dish in the list makes that cell's only candidate the dish; a pin naming text not in the list is stamped as text.
 - **`constant_items_by_meal`.** The same, per service (for example Corning Chakan's chapati, salad and dressing at lunch and dinner only).
+- **Rotations.** A list value cycles by week number (`week_number % len`), on its own or for one weekday (`{"wednesday": [...]}`); `""` in the list turns the slot off that week. Corning Chakan's ten Wednesday theme menus are ten-item lists per row.
+- **A client's own pin wins.** The day's filters (cooldown, dinner's ban on lunch dishes, the theme) never drop it, and a day where every colour row is pinned skips colour variety. A dish shared from another counter is still filtered.
+- **Pin-only dishes.** A `selector_frequency` rule with `"pin_only": true` takes its matches out of every pool, so only a client's own pin serves one. Pune's `pune_corning_chakan_dishes_only_by_pin` uses the `client` selector to keep Corning Chakan's Wednesday dishes away from other days and other clients.
+- **Speciality row.** `speciality` is a fixed-text row with no default; it prints only where a client pins it (Corning Chakan's Wednesday theme name).
 - **Staples.** A dish pinned on 2 or more dates is automatically allowed to repeat; `repeatable_items` declares staples by rule.
 
 ### 7.5 Adding or changing a client

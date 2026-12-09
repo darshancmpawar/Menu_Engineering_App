@@ -626,6 +626,15 @@
         "may",
         "june"
       ]
+    },
+    {
+      "_comment": "Owner, 9 Dec: the Corning Chakan Wednesday theme dishes are Corning's (`client` column `corning_chakan`). Pune is full-pool, so without this every Pune client could be served them, Rassam as a dal and Pav Bhaji as a dry veg among them. A client's own pin still places one: only Corning pins them.",
+      "name": "pune_corning_chakan_dishes_only_by_pin",
+      "type": "selector_frequency",
+      "selector": {
+        "client": "corning_chakan"
+      },
+      "pin_only": true
     }
   ]
 }

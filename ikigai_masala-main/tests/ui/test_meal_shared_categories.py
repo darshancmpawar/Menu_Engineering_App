@@ -195,6 +195,8 @@ def test_a_real_lunch_and_dinner_for_corning_chakan(fake_supabase):
                     f'{iso} {base}: dinner did not repeat lunch')
                 same += 1
         for base in ('rice', 'veg_gravy'):
+            if iso == '2026-11-04':
+                continue  # Wednesday: one theme menu at lunch and dinner (owner, 9 Dec)
             if served(lunch, iso, base) and served(dinner, iso, base):
                 assert served(lunch, iso, base) != served(dinner, iso, base), (
                     f'{iso} {base}: dinner reprinted lunch and should not')

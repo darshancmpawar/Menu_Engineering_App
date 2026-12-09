@@ -380,11 +380,12 @@ class TestNoCrossCityWorkbookReads:
 
     def test_it_still_reports_pool_tokens_for_both_cities(self, fleet_api):
         """The speed change must not have cost the information. Bangalore has real
-        client pools; Pune's rows are all `common`, so an empty list is correct."""
+        client pools; Pune's only token is `corning_chakan`, the Wednesday theme
+        dishes (owner, 9 Dec), which narrows nothing in a full-pool city."""
         meta = _get(fleet_api, '/api/v1/editor-metadata').get_json()
         by_city = meta['client_pools_by_city']
         assert by_city['Bangalore'], by_city
-        assert by_city['Pune'] == []
+        assert by_city['Pune'] == ['corning_chakan']
 
     def test_falling_back_to_the_workbooks_gives_the_same_answer(
             self, fleet_api, monkeypatch):
@@ -402,10 +403,10 @@ class TestItemPoolsAreCityScoped:
     def test_endpoint_scopes_by_city(self, pune_api):
         pune = _get(pune_api, '/api/v1/editor-metadata?city=Pune').get_json()
         blr = _get(pune_api, '/api/v1/editor-metadata?city=Bangalore').get_json()
-        assert pune['available_client_pools'] == []
+        assert pune['available_client_pools'] == ['corning_chakan']  # Wednesday theme dishes
         assert blr['available_client_pools'], blr['available_client_pools']
 
-    def test_editor_offers_nothing_for_pune_and_never_the_union(self, pune_api):
+    def test_editor_offers_punes_own_pool_never_the_union(self, pune_api):
         """`pools_for_city` deliberately has no union fallback: offering a
         Bangalore pool to a Pune client is worse than offering none, because the
         API rejects it on save and it would match nothing in Pune's list anyway.
@@ -413,7 +414,7 @@ class TestItemPoolsAreCityScoped:
         from customisation.main import pools_for_city
         metadata = _get(pune_api, '/api/v1/editor-metadata').get_json()
         assert metadata['available_client_pools'], "the union is still returned"
-        assert pools_for_city(metadata, 'Pune') == []
+        assert pools_for_city(metadata, 'Pune') == ['corning_chakan']
         assert pools_for_city(metadata, 'Bangalore') == \
             metadata['client_pools_by_city']['Bangalore']
 
