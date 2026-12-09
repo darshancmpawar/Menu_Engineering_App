@@ -375,13 +375,25 @@ def test_wednesday_runs_the_ten_theme_menus_backwards(wed, menu):
 
 
 def test_wednesday_is_the_theme_menu(week):
-    """The real week (4 Nov is menu 6): pinned dishes solved; the chutney, a row
-    this counter does not serve, printed as text."""
+    """The real week (4 Nov is menu 6, Punjabi): pinned dishes solved; the
+    chutney, a row this counter does not serve, and the speciality printed as
+    text."""
     wed = next(day for iso, day in week.items() if _weekday(iso) == 'wed')
     assert (wed['veg_dry'], wed['veg_gravy'], wed['dal'], wed['rice'], wed['bread'],
             wed['dessert']) == ('tandoori_gobi', 'veg_omelette_curry', 'masala_dal',
                                 'nawabi_pulao', 'ajwain_chapati', 'moong_dal_halwa'), wed
     assert wed['chutney'] == 'Tomato Chutney' and 'white_rice' not in wed, wed
+    assert wed['speciality'] == 'Punjabi', wed
+
+
+def test_corning_only_dishes_stay_off_the_solver_days(week, pune):
+    """The Wednesday theme dishes are tagged `corning_chakan` and pin-only
+    (owner, 9 Dec), so no other day picks one, and no other Pune client can."""
+    common = set(pune.loc[pune['client'] != 'corning_chakan', 'item'])
+    only = set(pune.loc[pune['client'] == 'corning_chakan', 'item']) - common
+    hits = [(iso, d) for iso, day in week.items() if _weekday(iso) != 'wed'
+            for d in day.values() if d in only]
+    assert not hits, hits
 
 
 def test_a_wednesday_paneer_dry_is_the_weeks_paneer(fake_supabase, pune):

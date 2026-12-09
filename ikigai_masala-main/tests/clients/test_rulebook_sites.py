@@ -214,7 +214,7 @@ def test_phonepe_drink_staple_survives_the_no_repeat_colour_rule(api, monkeypatc
     ('Corning', 'NCR', {'thu'}),
     ('ChrysCapital Advisors', 'Pune', {'tue'}),
     ('Carelon', 'NCR', {'mon', 'thu', 'sat'}),
-    ('Corning Chakan', 'Pune', {'wed', 'sat'}),
+    ('Corning Chakan', 'Pune', {'sat'}),  # Wednesday is the theme menu: 4 Nov is menu 6, nawabi pulao
 ])
 def test_exactly_one_carb_a_day(api, client, city, white_days):
     """'when white rice is there there is not flavour rice and vice verse',

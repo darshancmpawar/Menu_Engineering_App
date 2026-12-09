@@ -197,11 +197,13 @@ class TestPlanFlowFilter:
         for city in AVAILABLE_CITIES:
             assert city.strip().lower() in FULL_POOL_CITIES, city
 
-    def test_punes_only_pool_token_is_common(self):
-        """A second token would mean a per-site carve nobody configured. Pune is
-        full-pool so it would not narrow anything today, but it would be the
-        first sign the list had been split behind our backs."""
-        assert _pune_tokens() == {'common'}, sorted(_pune_tokens())
+    def test_punes_only_pool_tokens_are_common_and_corning_chakan(self):
+        """A third token would mean a per-site carve nobody configured.
+        `corning_chakan` tags the Wednesday theme dishes (owner, 9 Dec); Pune is
+        full-pool, so the token narrows nothing and the
+        `pune_corning_chakan_dishes_only_by_pin` rule keeps them for Corning's
+        pins."""
+        assert _pune_tokens() == {'common', 'corning_chakan'}, sorted(_pune_tokens())
 
     def test_no_veg_slot_can_be_served_a_nonveg_dish(self):
         """**The vegetarian line, asserted where it is actually held.**

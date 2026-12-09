@@ -298,12 +298,15 @@ def _band_totals(capture):
 
 
 # The most high-priority soft rules any single counter can load: 4 from the
-# widest city ruleset (Pune), plus 0 that any client file adds. This is the
+# widest city ruleset (Pune), plus 1 that any client file adds. This is the
 # DRIVER of theme-tier inversion, and pinning it is what makes the measured
 # headroom the fleet's real worst case rather than one fixture's luck — see
 # `TestWhatWouldActuallyInvertTheThemeTier`.
+# The client one is Corning Chakan's daily list (owner, 9 Dec), `prefer_cells`:
+# one unit per cell in 6 rows, so at most 6 x MAX_NUM_DAYS = 180 high units,
+# under one theme unit (1,000). The widest counter (Booking.com) does not load it.
 MAX_HIGH_TIER_CITY_RULES = 4
-MAX_HIGH_TIER_CLIENT_RULES = 0
+MAX_HIGH_TIER_CLIENT_RULES = 1
 
 
 def _high_tier_rule_counts():

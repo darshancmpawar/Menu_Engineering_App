@@ -134,7 +134,7 @@ class TestPuneOntologyFile:
         dishes that were unreachable while it was not."""
         from src.preprocessor.client_pool_filter import available_pool_tokens
         from src.ontology.repository import OntologyRepository
-        assert available_pool_tokens(pune_df) == set()
+        assert available_pool_tokens(pune_df) == {'corning_chakan'}  # the Wednesday theme dishes
         for pools in ([], ['common'], ['anything']):
             df, _ = OntologyRepository().filtered_menu_data('Pune', pools)
             lunch = pune_df['session'].str.contains('lunch')

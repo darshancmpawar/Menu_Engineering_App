@@ -89,6 +89,16 @@ class TestRowMatches:
         assert not r._row_matches(pd.Series({'is_legume': 0, 'is_salad': 0}))
 
 
+
+def test_pin_only_takes_a_clients_rows_out_of_the_pool():
+    """Corning Chakan's Wednesday dishes (owner, 9 Dec): valid with no count,
+    and the tagged rows never reach the solver; the client's pin places them."""
+    r = SelectorFrequencyRule({'name': 'x', 'selector': {'client': 'corning_chakan'},
+                               'pin_only': True})
+    assert r.validate_config()
+    pool = pd.DataFrame({'item': ['a', 'b'], 'client': ['common', 'corning_chakan']})
+    assert list(r.pre_filter_pool(pool, None, 'veg_dry', None, {})['item']) == ['a']
+
 def test_once_a_day_across_services_skips_a_day_lunch_already_had_it():
     """Owner, 1 Dec: "the day lunch has aloo we don't have aloo in dinner".
     Dinner drops the family only on the day lunch served it, looked up in its
