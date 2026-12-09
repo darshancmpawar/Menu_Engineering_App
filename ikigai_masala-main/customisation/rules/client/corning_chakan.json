@@ -59,10 +59,13 @@
         "max": 0
       },
       {
-        "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is.",
+        "_comment": "Rulebook Lunch/Dinner 3: 'Sprouts not to be served (gravy) for more than 02 days in a week.' A CEILING and nothing else. It carried `min: 2` as well, from an earlier instruction worded 'sprouts gravy at least twice a week', which FORCED two every week — the client has since confirmed the rulebook wording governs, so the floor is gone and a week with one or none is now compliant. Selected by name because Pune has no sprouts flag; the same selector is used by `corning_chakan_sprouts_not_with_potato`, deliberately, so two rules about sprouts cannot disagree about what a sprout is. Owner, 9 Dec: 'sprout 2 a week only', dry or gravy (the Wednesday menu's Matki Dry counts), so the cap now covers both rows.",
         "name": "corning_chakan_sprouts_gravy_twice_weekly",
         "type": "selector_frequency",
-        "base_slot": "veg_gravy",
+        "base_slot": [
+          "veg_dry",
+          "veg_gravy"
+        ],
         "selector": {
           "name_contains": [
             "sprout",
@@ -432,7 +435,7 @@
         }
       },
       {
-        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name.",
+        "_comment": "Owner, 1 Dec: an aloo (potato) dish once a week at lunch and once at dinner, and never at dinner on a day lunch had one (once_a_day_across_services). Veg dry and veg gravy; 'aloo gobi' counts by name. Owner, 9 Dec: aloo is a DRY veg, never a gravy (rule below). Both rows stay counted here so the Wednesday sheet's Alu Chi Bhaji (a gravy, menu 1) is that week's one aloo.",
         "name": "corning_chakan_aloo_once_a_week",
         "type": "selector_frequency",
         "meals": [
@@ -460,6 +463,38 @@
         "min_per_week": 1,
         "max_per_week": 1,
         "once_a_day_across_services": true
+      },
+      {
+        "_comment": "Owner, 9 Dec: 'aloo in dry and not in gravy'. Wednesday is left out because its gravy is always the theme menu's, which the owner fixed.",
+        "name": "corning_chakan_aloo_dry_not_gravy",
+        "type": "selector_frequency",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": "veg_gravy",
+        "selector": {
+          "any_of": [
+            {
+              "key_ingredient": "potato"
+            },
+            {
+              "name_contains": [
+                "aloo",
+                "batata",
+                "potato"
+              ]
+            }
+          ]
+        },
+        "forbidden_weekdays": [
+          "mon",
+          "tue",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ]
       },
       {
         "_comment": "Owner, 1 Dec: try to avoid the same key ingredient through the week, across veg dry and veg gravy. Soft: each repeat in a week costs, it never fails a plan.",
@@ -952,7 +987,7 @@
         }
       },
       {
-        "_comment": "Owner, 23 Nov ('Preffered items' sheet): the planner picks these first wherever the rules allow and fills the rest from the Pune list. A preference, not a limit (owner chose it): 27 dry vegs cannot fill 14 meals a week under the 20-day no-repeat. Names are the Pune list's (map reviewed with the owner, 23 Nov).",
+        "_comment": "Owner, 23 Nov ('Preffered items' sheet): the planner picks these first wherever the rules allow and fills the rest from the Pune list. A preference, not a limit (owner chose it): 27 dry vegs cannot fill 14 meals a week under the 20-day no-repeat. Names are the Pune list's (map reviewed with the owner, 23 Nov). Owner, 9 Dec ('daily menu options.xlsx', the same dishes): every day but Wednesday is generated from this list, so it is now HIGH, above freshness and key-ingredient variety; another dish appears only where the rules leave no listed one (20-day no-repeat, dinner not repeating lunch).",
         "name": "corning_chakan_preferred_dishes",
         "type": "soft_preference",
         "mode": "prefer_cells",
@@ -960,7 +995,7 @@
           "lunch",
           "dinner"
         ],
-        "priority": "low",
+        "priority": "high",
         "base_slot": [
           "veg_dry",
           "veg_gravy",

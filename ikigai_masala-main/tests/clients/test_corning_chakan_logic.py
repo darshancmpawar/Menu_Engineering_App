@@ -78,9 +78,17 @@ def test_sprouts_gravy_no_more_than_twice(week):
     a cap WAS once written where a floor was asked for — but the requirement
     it describes is no longer the live one.
     """
-    n = sum(1 for g in _slot(week, 'veg_gravy').values()
-            if 'sprout' in g or 'matki' in g)
-    assert n <= 2, f'sprouts gravy served {n} times, the cap is two'
+    n = sum(1 for s in ('veg_dry', 'veg_gravy') for g in _slot(week, s).values()
+            if 'sprout' in g or 'matki' in g)    # owner, 9 Dec: dry or gravy
+    assert n <= 2, f'sprouts served {n} times, the cap is two'
+
+
+def test_aloo_is_a_dry_never_a_gravy(week, pune):
+    """Owner, 9 Dec: 'aloo in dry and not in gravy', once a week."""
+    potato = set(pune.loc[pune['key_ingredient'] == 'potato', 'item'])
+    is_aloo = lambda d: d in potato or any(w in d for w in ('aloo', 'batata', 'potato'))
+    assert not [g for g in _slot(week, 'veg_gravy').values() if is_aloo(g)]
+    assert sum(is_aloo(d) for d in _slot(week, 'veg_dry').values()) == 1
 
 
 def test_at_most_two_leafy_veg_dry(week, pune):
@@ -177,13 +185,15 @@ def test_a_chaat_day_has_no_salad_or_dressing_even_when_ticked(fake_supabase):
 
 
 def test_the_preferred_dishes_lead(week):
-    """Owner, 23 Nov ('Preffered items'): picked first wherever the rules
-    allow. A live week filled 28-30 of 33 such cells; most is the claim."""
+    """Owner, 23 Nov ('Preffered items') and 9 Dec ('daily menu options'):
+    every day but Wednesday is built from the list wherever the rules allow.
+    At HIGH a real week fills 28 of 29 cells (the odd one: the khichdi the
+    15-day cadence asks for, which the list has none of)."""
     pref = {s['item'] for s in _rule('corning_chakan_preferred_dishes')['selector']['any_of']}
     cells = [d for iso, day in week.items() if _weekday(iso) != 'wed'    # fixed theme menu
              for s, d in day.items()
              if s.split('__')[0] in ('veg_dry', 'veg_gravy', 'dessert', 'soup', 'dal', 'rice')]
-    assert sum(d in pref for d in cells) > len(cells) / 2, cells
+    assert sum(d in pref for d in cells) >= 0.9 * len(cells), cells
 
 
 def _rule(name):
@@ -350,25 +360,28 @@ def test_wednesday_runs_the_ten_theme_menus_backwards(wed, menu):
     Wednesday menus, lunch and dinner, from menu 10 on 16 Dec down to 1 and
     round again. Menus 1 and 5 serve white rice and no flavoured rice."""
     from src.application.solve_inputs import rules_and_skip_for_client
+    from src.solver._helpers import week_number
+    from src.solver.menu_solver import _resolve_client_constant
     d = dt.date.fromisoformat(wed)
     expect = {10: ('paneer_bhurjee', 'special_jeera_rice'), 9: ('saoji_paneer', 'nagpuri_vada_bhat'),
               1: ('matki_dry_masala', None)}[menu]
     for meal in ('lunch', 'dinner'):
-        _r, skip, _c, _w, forced = rules_and_skip_for_client(CLIENT, [d], city='Pune', meal=meal)
+        _r, skip, pins, _w, forced = rules_and_skip_for_client(CLIENT, [d], city='Pune', meal=meal)
         assert forced[(d, 'veg_dry')] == expect[0], (meal, forced)
         assert forced.get((d, 'rice')) == expect[1], (meal, forced)
         assert ((d, 'rice') in skip) == (expect[1] is None)          # "" = off that week
-        assert ((d, 'white_rice') in skip) == (expect[1] is not None)
-        assert (d, 'dal') in skip if menu == 9 else forced[(d, 'dal')]  # kadhi has no dal row: stamped
+        white = _resolve_client_constant(pins['white_rice'], 'wednesday', week_number(d))
+        assert white == ('steamed rice' if expect[1] is None else ''), white
 
 
 def test_wednesday_is_the_theme_menu(week):
-    """The real week (4 Nov is menu 7): pinned dishes in, Pav Bhaji printed as text."""
+    """The real week (4 Nov is menu 6): pinned dishes solved; the chutney, a row
+    this counter does not serve, printed as text."""
     wed = next(day for iso, day in week.items() if _weekday(iso) == 'wed')
-    assert wed['veg_dry'] == 'Pav Bhaji' and wed['bread'] == 'Pav + Chapati', wed
-    assert (wed['veg_gravy'], wed['dal'], wed['rice'], wed['dessert']) == (
-        'stuffed_capsicum', 'dalcha', 'veg_dum_biryani', 'moong_dal_halwa'), wed
-    assert 'white_rice' not in wed, wed
+    assert (wed['veg_dry'], wed['veg_gravy'], wed['dal'], wed['rice'], wed['bread'],
+            wed['dessert']) == ('tandoori_gobi', 'veg_omelette_curry', 'masala_dal',
+                                'nawabi_pulao', 'ajwain_chapati', 'moong_dal_halwa'), wed
+    assert wed['chutney'] == 'Tomato Chutney' and 'white_rice' not in wed, wed
 
 
 def test_a_wednesday_paneer_dry_is_the_weeks_paneer(fake_supabase, pune):
