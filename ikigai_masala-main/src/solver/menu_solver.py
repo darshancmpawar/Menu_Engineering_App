@@ -93,6 +93,8 @@ def _resolve_client_constant(
       (``{"wed": ["A", "B"]}`` → alternate only on Wednesdays). The engine's
       ISO-week parity — the same one `chinese_continental` uses — makes
       consecutive weeks flip, so "A this week, B next week" holds.
+      Any length cycles the same way; ``""`` resolves falsy and means the
+      slot is off that week (Corning Chakan's ten Wednesday menus).
     """
     def _pick(value):
         if isinstance(value, list):
@@ -173,8 +175,7 @@ def pinned_cells_for_horizon(
             for slot, spec in client_consts.items():
                 if (d, slot) in forced:
                     continue
-                if _resolve_client_constant(
-                        spec, weekday, week_number(d)) is not None:
+                if _resolve_client_constant(spec, weekday, week_number(d)):
                     pinned.add((d, slot))
     return pinned
 
@@ -860,6 +861,19 @@ class MenuSolver:
                         pool2['item'].astype(str).str.strip().str.lower()
                         == forced
                     ]
+                    own_spec = (self.cfg.client_constant_items or {}).get(slot_id)
+                    if not len(match) and own_spec is not None and _resolve_client_constant(
+                            own_spec, _weekday_name(d), week_number(d)):
+                        # The client's own pin (theirs wins over a shared one,
+                        # `merge_shared_items`) is the menu, so the day's
+                        # filters do not drop it: cooldown, dinner's ban on
+                        # lunch dishes, the theme. Corning Chakan's Wednesday
+                        # serves the same fixed menu at lunch and dinner.
+                        full = self.pools[base]
+                        match = full[
+                            full['item'].astype(str).str.strip().str.lower()
+                            == forced
+                        ]
                     if len(match):
                         # Narrow the pool only. ``pref_mask`` is index-aligned
                         # and _sample_cell_candidates reindexes it onto whatever
@@ -1448,10 +1462,27 @@ class MenuSolver:
         # day's pools" cap below cannot catch it: colours available and cells
         # available are different numbers.
         cells_per_day: Dict[int, int] = {}
+        fixed_colors: Dict[int, List[str]] = {}
+        open_days: Set[int] = set()
         for cell in (cells or ()):
             if cell.base_slot in color_bases:
                 cells_per_day[cell.d_idx] = cells_per_day.get(cell.d_idx, 0) + 1
-        for di, _ in enumerate(dates):
+                fixed_colors.setdefault(cell.d_idx, []).append(
+                    _norm_color(cell.cand_df[cfg.color_col].iloc[0]))
+                if len(cell.cand_df) > 1:
+                    open_days.add(cell.d_idx)
+        for di, d in enumerate(dates):
+            # Every colour row holds ONE dish (a client's fixed menu: Corning
+            # Chakan's Wednesday), so there is nothing to vary and enforcing it
+            # could only make the plan INFEASIBLE.
+            if di in fixed_colors and di not in open_days:
+                cols = fixed_colors[di]
+                if max(cols.count(c) for c in cols) > cfg.max_same_color_per_day:
+                    pin_relax_logger.info(
+                        "colour variety is not applied on %s: every colour row "
+                        "is a fixed dish (%s)", d.isoformat(), ', '.join(cols),
+                        extra={RELAXATION: 'color_variety_fixed_day'})
+                continue
             day_type = day_types[di]
             day_color_cells = (
                 cells_per_day.get(di, 0) if cells is not None else n_color_slots
@@ -1639,7 +1670,7 @@ class MenuSolver:
                         continue
                     value = _resolve_client_constant(
                         spec, weekday, week_number(d))
-                    if value is not None:
+                    if value:  # "" = slot off this week
                         day_out[slot] = value
             week_plan[d] = day_out
         self.pinned_cells = pinned_cells_for_horizon(

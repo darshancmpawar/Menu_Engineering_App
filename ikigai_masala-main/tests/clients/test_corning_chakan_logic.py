@@ -180,7 +180,8 @@ def test_the_preferred_dishes_lead(week):
     """Owner, 23 Nov ('Preffered items'): picked first wherever the rules
     allow. A live week filled 28-30 of 33 such cells; most is the claim."""
     pref = {s['item'] for s in _rule('corning_chakan_preferred_dishes')['selector']['any_of']}
-    cells = [d for day in week.values() for s, d in day.items()
+    cells = [d for iso, day in week.items() if _weekday(iso) != 'wed'    # fixed theme menu
+             for s, d in day.items()
              if s.split('__')[0] in ('veg_dry', 'veg_gravy', 'dessert', 'soup', 'dal', 'rice')]
     assert sum(d in pref for d in cells) > len(cells) / 2, cells
 
@@ -258,7 +259,11 @@ def test_lunch_and_dinner_never_share_a_chutney_or_an_aloo_day(fake_supabase):
                                             dishes_from_solution(lunch, keep_slots=keep)})
     assert resp.status_code == 200, resp.get_json()
     dinner = resp.get_json()['solution']
-    for iso in lunch:
+    weds = {iso for iso in lunch if _weekday(iso) == 'wed'}
+    for iso in weds:    # owner, 9 Dec: the Wednesday theme menu is served at both
+        menu = lambda plan: {s: v['item_base'] for s, v in plan[iso]['items'].items()}
+        assert menu(dinner) == menu(lunch), iso
+    for iso in set(lunch) - weds:
         at = lambda plan: (plan[iso]['items'].get('chutney') or {}).get('item_base')
         assert at(lunch) != at(dinner), (iso, at(lunch))
     rows = repository.all_rows('Pune')
@@ -268,7 +273,7 @@ def test_lunch_and_dinner_never_share_a_chutney_or_an_aloo_day(fake_supabase):
                    for s, it in day['items'].items()
                    if s.split('__')[0] in ('veg_dry', 'veg_gravy') and is_aloo(it['item_base'])}
             for name, plan in (('lunch', lunch), ('dinner', dinner))}
-    assert not days['lunch'] & days['dinner'], days
+    assert not (days['lunch'] & days['dinner']) - weds, days
     for name, aloo in days.items():
         for week in ('2026-12-0[1-6]', '2026-12-(0[7-9]|1[0-3])'):    # the two full weeks
             n = sum(1 for d in aloo if re.fullmatch(week, d))
@@ -334,8 +339,54 @@ def test_the_indian_bread_is_chapati_every_day(week):
     that names no ontology dish is stamped as text and a pin for a slot the
     counter does not serve is dropped; both read as configured and neither
     reaches the plate."""
-    breads = _slot(week, 'bread')
-    assert set(breads.values()) == {'chapati'}, breads
+    breads = {iso: b for iso, b in _slot(week, 'bread').items() if _weekday(iso) != 'wed'}
+    assert set(breads.values()) == {'chapati'}, breads    # Wednesday: the theme menu's bread
+
+
+@pytest.mark.parametrize('wed, menu', [('2026-12-16', 10), ('2026-12-23', 9),
+                                       ('2027-02-17', 1), ('2027-02-24', 10)])
+def test_wednesday_runs_the_ten_theme_menus_backwards(wed, menu):
+    """Owner, 9 Dec ('WEDNESDAY Theme based menu options.xlsx'): ten fixed
+    Wednesday menus, lunch and dinner, from menu 10 on 16 Dec down to 1 and
+    round again. Menus 1 and 5 serve white rice and no flavoured rice."""
+    from src.application.solve_inputs import rules_and_skip_for_client
+    d = dt.date.fromisoformat(wed)
+    expect = {10: ('paneer_bhurjee', 'special_jeera_rice'), 9: ('saoji_paneer', 'nagpuri_vada_bhat'),
+              1: ('matki_dry_masala', None)}[menu]
+    for meal in ('lunch', 'dinner'):
+        _r, skip, _c, _w, forced = rules_and_skip_for_client(CLIENT, [d], city='Pune', meal=meal)
+        assert forced[(d, 'veg_dry')] == expect[0], (meal, forced)
+        assert forced.get((d, 'rice')) == expect[1], (meal, forced)
+        assert ((d, 'rice') in skip) == (expect[1] is None)          # "" = off that week
+        assert ((d, 'white_rice') in skip) == (expect[1] is not None)
+        assert (d, 'dal') in skip if menu == 9 else forced[(d, 'dal')]  # kadhi has no dal row: stamped
+
+
+def test_wednesday_is_the_theme_menu(week):
+    """The real week (4 Nov is menu 7): pinned dishes in, Pav Bhaji printed as text."""
+    wed = next(day for iso, day in week.items() if _weekday(iso) == 'wed')
+    assert wed['veg_dry'] == 'Pav Bhaji' and wed['bread'] == 'Pav + Chapati', wed
+    assert (wed['veg_gravy'], wed['dal'], wed['rice'], wed['dessert']) == (
+        'stuffed_capsicum', 'dalcha', 'veg_dum_biryani', 'moong_dal_halwa'), wed
+    assert 'white_rice' not in wed, wed
+
+
+def test_a_wednesday_paneer_dry_is_the_weeks_paneer(fake_supabase, pune):
+    """16 Dec is menu 10 (Paneer Bhurji). With 'paneer/kofta once a week' that
+    is the week's paneer, so no paneer gravy; every such week was INFEASIBLE."""
+    from api.app import app
+    from tests.client_fixtures import CLIENTS
+    fake_supabase.seed('clients', [dict(next(c for c in CLIENTS if c['name'] == CLIENT))])
+    app.config['TESTING'] = True
+    with app.test_client() as c:
+        resp = c.post('/api/v1/plan', json={**BODY, 'start_date': '2026-12-14'})
+    assert resp.status_code == 200, resp.get_json()
+    week = {iso: {s: v['item_base'] for s, v in day['items'].items()}
+            for iso, day in resp.get_json()['solution'].items()}
+    paneer = set(pune.loc[pune['key_ingredient'] == 'paneer', 'item'])
+    served = sorted((iso, d) for iso, day in week.items() for s, d in day.items()
+                    if s.split('__')[0] in ('veg_dry', 'veg_gravy') and d in paneer)
+    assert served == [('2026-12-16', 'paneer_bhurjee')], served
 
 
 def test_at_most_one_khichdi_in_the_week(week, pune):
