@@ -508,7 +508,11 @@ def _post_model(system_prompt: str, contents: List[Dict[str, Any]], *,
         r = requests.post(url, json=body, timeout=TIMEOUT,
                           headers={'x-goog-api-key': API_KEY})
         if r.status_code == 429:
-            logger.warning('%s: rate limited; falling back', tag)
+            # The body names WHICH quota — per-minute, per-day, or a model with
+            # no free tier at all. Without it every exhausted-quota day reads
+            # as "try again in a minute", which is wrong for two of the three.
+            logger.warning('%s: rate limited; falling back. body=%s',
+                           tag, r.text[:200].replace('\n', ' '))
             _say('rate_limited')
             return None
         if r.status_code >= 400:
