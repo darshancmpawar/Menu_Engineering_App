@@ -140,3 +140,21 @@ def test_an_ordinary_regenerate_still_works(api):
 
 if __name__ == '__main__':      # a runnable check without pytest
     raise SystemExit(pytest.main([__file__, '-q']))
+
+
+def test_only_a_row_with_no_dish_left_gives_up_its_block():
+    """16 Dec: one ticked chutney with all 14 chutneys on the other days made
+    the hard block infeasible, and the fallback handed EVERY ticked cell back
+    unchanged. Only that cell is stuck; the dal still has dishes to change to."""
+    import datetime as dt
+    from types import SimpleNamespace
+    import pandas as pd
+    from src.solver.regenerator import _stuck_cells
+    d, other = dt.date(2026, 12, 23), dt.date(2026, 12, 24)
+    cell = lambda slot, items: SimpleNamespace(
+        date=d, slot_id=slot, base_slot=slot, cand_df=pd.DataFrame({'item': items}))
+    cells = [cell('chutney', ['til_chutney', 'onion_chutney']),
+             cell('dal', ['dal_fry', 'dal_tadka', 'dal_palak'])]
+    locked = {(other, 'chutney'): 'onion_chutney', (other, 'dal'): 'dal_tadka'}
+    forbidden = {(d, 'chutney'): {'til_chutney'}, (d, 'dal'): {'dal_fry'}}
+    assert _stuck_cells(cells, locked, forbidden) == {(d, 'chutney')}

@@ -91,6 +91,16 @@ def test_aloo_is_a_dry_never_a_gravy(week, pune):
     assert sum(is_aloo(d) for d in _slot(week, 'veg_dry').values()) == 1
 
 
+def test_baby_potato_is_aloo(pune):
+    """Owner, 16 Dec: baby potato is aloo too, so the dum aloo and baby aloo
+    gravies the 21 Dec plan served are held to the aloo rules."""
+    from src.menu_rules.selector_frequency_rule import SelectorFrequencyRule
+    for name in ('corning_chakan_aloo_once_a_week', 'corning_chakan_aloo_dry_not_gravy'):
+        rule = SelectorFrequencyRule(_rule(name))
+        for dish in ('baby_aloo_hyderabadi', 'dum_aloo_banarasi', 'dum_aloo_kashmiri', 'dum_aloo'):
+            assert rule._row_matches(pune[pune['item'] == dish].iloc[0]), (name, dish)
+
+
 def test_at_most_two_leafy_veg_dry(week, pune):
     leafy = {str(i).lower() for i, v in zip(pune['item'], pune['is_leafy_based_dish'])
              if pd.to_numeric(v, errors='coerce') == 1}
@@ -316,6 +326,27 @@ def test_breakfast_and_snacks_are_the_sheet_combos(session_week):
     _assert_sheet_combos(*session_week, days=7)
 
 
+
+@pytest.mark.parametrize('meal', sorted(SESSIONS))
+def test_regenerating_a_main_changes_the_combo(fake_supabase, meal):
+    """16 Dec, 'regenerate is not working': a regenerated breakfast or snack
+    main came back unchanged. Its sides stayed locked, only the old main fits
+    them, so the block fell back to the old dish. The combo re-solves as one."""
+    from api.app import app
+    main = SESSIONS[meal][0]
+    _, week = _session_plan(fake_supabase, meal, BODY)
+    day = sorted(week)[1]
+    with app.test_client() as c:
+        r = c.post('/api/v1/regenerate', json={
+            **BODY, 'meal': meal, 'counter_index': 0, 'base_plan': week,
+            'replace_slots': {day: [main]}})
+    assert r.status_code == 200, r.get_json()
+    out = {iso: {s: v['item_base'] for s, v in d['items'].items()}
+           for iso, d in r.get_json()['solution'].items()}
+    assert out[day][main] != week[day][main], (day, out[day])
+    assert all(out[iso] == week[iso] for iso in week if iso != day)
+    _assert_sheet_combos(meal, out, days=7)
+
 def _assert_sheet_combos(meal, week, days):
     main, n_sides, rule = SESSIONS[meal]
     table = {p['when']['item']: p['then'] for p in _rule(rule)['pairs']}
@@ -395,6 +426,22 @@ def test_corning_only_dishes_stay_off_the_solver_days(week, pune):
             for d in day.values() if d in only]
     assert not hits, hits
 
+
+
+def test_a_wednesday_of_two_mixed_veg_dishes_still_plans(fake_supabase):
+    """30 Dec is menu 8: avial and veg chettinad curry, both mixed vegetables.
+    Pune's one-dish-per-key-ingredient rule made that week INFEASIBLE once
+    avial became a dish; a day of fixed dishes is the client's menu, as with
+    colour."""
+    from api.app import app
+    from tests.client_fixtures import CLIENTS
+    fake_supabase.seed('clients', [dict(next(c for c in CLIENTS if c['name'] == CLIENT))])
+    app.config['TESTING'] = True
+    with app.test_client() as c:
+        resp = c.post('/api/v1/plan', json={**BODY, 'start_date': '2026-12-28'})
+    assert resp.status_code == 200, resp.get_json()
+    wed = {s: v['item_base'] for s, v in resp.get_json()['solution']['2026-12-30']['items'].items()}
+    assert (wed['veg_dry'], wed['veg_gravy']) == ('avial', 'veg_chettinad_curry'), wed
 
 def test_a_wednesday_paneer_dry_is_the_weeks_paneer(fake_supabase, pune):
     """16 Dec is menu 10 (Paneer Bhurji). With 'paneer/kofta once a week' that

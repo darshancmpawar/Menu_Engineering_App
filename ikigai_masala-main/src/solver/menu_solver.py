@@ -690,6 +690,7 @@ class MenuSolver:
                             dates, expanded_slots, pool_cache,
                             cap_default, cap_by_slot, rng,
                         )
+                        self.last_cells = cells  # `MenuRegenerator` reads which cells ran dry
                         if n_alternates > 0:
                             chosen_list = self._solve_cpsat_ranked(
                                 dates, cells, n_alternates, deadline,
