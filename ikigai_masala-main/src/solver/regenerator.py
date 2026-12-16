@@ -17,7 +17,7 @@ from ._helpers import (
     cell_is_skipped as _cell_is_skipped,
     planned_dates as _planned_dates,
 )
-from .menu_solver import MenuSolver, SolverConfig, REGEN_SIMILARITY_PENALTY
+from .menu_solver import MenuSolver, SolverConfig, REGEN_SIMILARITY_PENALTY, TIMEOUT_MESSAGE
 from ..menu_rules.pairing_rule import PairingRule
 from ..preprocessor.column_mapper import _norm_str
 
@@ -175,11 +175,15 @@ class MenuRegenerator:
                 "Regenerate hard-block infeasible, retrying with penalty: %s",
                 exc,
             )
+            timed_out = str(exc).startswith(TIMEOUT_MESSAGE)
 
         # Second try: only a cell with no unused dish left (all 14 chutneys
         # already on the other 13 days) gives up its block; the other ticked
         # cells still change instead of all coming back as they were.
-        stuck = _stuck_cells(getattr(solver, 'last_cells', None), locked, forbidden)
+        # Not after a timeout: that solve spent the whole budget, and a second
+        # full one would outlast the planner's wait (`ui/api_client.py`).
+        stuck = set() if timed_out else _stuck_cells(
+            getattr(solver, 'last_cells', None), locked, forbidden)
         if stuck and len(stuck) < len(forbidden):
             try:
                 result = solver.solve(

@@ -250,10 +250,16 @@ class MenuApiClient:
         if region_days:
             payload["region_days"] = region_days
 
+        # The wait covers what the server may do: solve again without
+        # `shared_items` when they make the counter infeasible (api/app.py),
+        # plus loading and the pre-flight, 20-25 s for a 14-day Corning Chakan
+        # service on an idle laptop. "+30" timed dinner out at 120 s (16 Dec).
+        solves = 2 if shared_items else 1
+
         def _do():
             return self.session.post(
                 f"{self.base_url}/api/v1/plan", json=payload,
-                timeout=time_limit_seconds + 30,
+                timeout=solves * time_limit_seconds + 60,
             )
         # Retry is safe: /plan has no side effects (nothing is written
         # to history until /save), so the worst case is a second solve.
@@ -299,7 +305,8 @@ class MenuApiClient:
         def _do():
             return self.session.post(
                 f"{self.base_url}/api/v1/regenerate", json=payload,
-                timeout=time_limit_seconds + 30,
+                # A blocked solve, then the fallback (`MenuRegenerator`).
+                timeout=2 * time_limit_seconds + 60,
             )
         resp = _with_one_retry(_do, retryable=True)
         return _parse_response(resp, "Regenerate failed")

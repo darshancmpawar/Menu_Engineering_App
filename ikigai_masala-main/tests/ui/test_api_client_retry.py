@@ -151,6 +151,15 @@ class TestClientIntegration:
         assert result["success"] is True
         assert len(log["post"]) == 2
 
+    def test_dinner_waits_for_the_server_to_solve_twice(self, monkeypatch):
+        """16 Dec: dinner timed out at 120 s (90 + 30). With `shared_items`
+        the server may solve again without them, so the wait covers two."""
+        ok = {"success": True, "solution": {}, "message": "ok"}
+        client, log = self._patch_session(monkeypatch, iter([_fake_response(200, ok)] * 2))
+        client.plan("X", "2026-12-21", time_limit_seconds=90)
+        client.plan("X", "2026-12-21", time_limit_seconds=90, shared_items=[["2026-12-21", "soup", "x"]])
+        assert [kw["timeout"] for _, kw in log["post"]] == [150, 240]
+
     def test_save_is_not_retried(self, monkeypatch):
         """Server-side /save is overwrite-idempotent (DELETE + INSERT)
         so a retry would be safe — but the auto-retry path stays off:
