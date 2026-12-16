@@ -256,6 +256,45 @@ def test_two_fortnights_of_mains_never_repeat_in_a_week_or_cycle(fake_supabase, 
     assert len(pairs) == len(set(pairs)), seq
 
 
+def test_curd_and_raita_cycle_through_the_whole_row(fake_supabase):
+    """Owner, 16 Dec: "curd and raita can cycle after 1 cycle, no frequency".
+    Every dish of the Curd / Raita row, plain curd too, comes once before any
+    comes back. Only the owner's seasonal list may hold one back (pineapple,
+    Dec–Jan), since the plain `curd` staple has been taken off the row."""
+    from api.app import app
+    from src.seasonal.bans import bans_for
+    from tests.client_fixtures import CLIENTS
+    base = json.loads(json.dumps(next(c for c in CLIENTS if c['name'] == CLIENT)))
+    ctr = base['counters'][0]
+    ctr['categories'] = ctr['categories'] + ['curd_side']
+    ctr['slot_counts'] = {**ctr['slot_counts'], 'curd_side': 1}
+    fake_supabase.seed('clients', [base])
+    app.config['TESTING'] = True
+    body = {**BODY, 'meal': 'lunch', 'num_days': 14, 'time_limit_seconds': 120}
+
+    def plan(start):
+        with app.test_client() as c:
+            resp = c.post('/api/v1/plan', json={**body, 'start_date': start})
+        assert resp.status_code == 200, resp.get_json()
+        return {iso: {s: v['item_base'] for s, v in day['items'].items()}
+                for iso, day in resp.get_json()['solution'].items()}
+
+    first = plan('2026-12-21')
+    fake_supabase.seed('menu_history', [
+        {'client_name': CLIENT, 'service_date': iso, 'meal': 'lunch', 'menu': day, 'region': None}
+        for iso, day in first.items()])
+    second = plan('2027-01-04')
+    r1, r2 = ([day['curd_side'] for day in plan_.values()] for plan_ in (first, second))
+    assert 'curd' not in r1 + r2 and len(set(r1)) == len(set(r2)) == 14, (r1, r2)
+    rows = repository.all_rows('Pune')
+    row = rows[(rows['course_type'] == 'curd_side') & (rows['category'] == 'curd/raita')]
+    month = bans_for('pune', dt.date(2027, 1, 4))
+    held = set(row.loc[row['key_ingredient'].isin(month.red | month.yellow), 'item'])
+    assert 'pineapple_raita' in held   # the test reads the real seasonal list
+    unused = set(row['item']) - {'curd'} - held - set(r1)
+    assert unused <= set(r2), sorted(unused - set(r2))
+
+
 def test_lunch_and_dinner_never_share_a_chutney_or_an_aloo_day(fake_supabase):
     """Owner, 25 Nov: "chutney can repeat but not same in a day's sessions".
     14 chutneys for 14 days left dinner no room once one was unavailable, so a

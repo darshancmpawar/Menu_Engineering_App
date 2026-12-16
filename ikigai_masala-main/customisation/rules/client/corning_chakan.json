@@ -2,8 +2,10 @@
   "Corning Chakan": {
     "_comment": "Pune site, one counter, seven days a week (`serve_weekends` is true, which the soup/sweet schedule below depends on). Slots: soup, bread, rice, white_rice, veg_dry, veg_gravy, dal, dessert, starter — one dish each. The starter category now EXISTS on the counter, so the Thursday chaat rules below are live; they were written while it did not and their comments said so. Five of the client's fourteen rules need no per-client entry because Pune's own ruleset already enforces them at least as tightly: 'kabuli chana gravy max once a week' is `kabuli_chana_gravy_weekly`, 'legume-based gravies max once a week' is `legume_gravy_weekly`, and 'mixed-veg, veg kurma and veg kofta max twice a week' is covered by `mixed_veg_gravy_weekly` + `veg_kurma_gravy_weekly` + `veg_kofta_gravy_weekly` (one day each) — the union cap below is added anyway because the client stated the combined number, and a city rule can be relaxed later without the client's requirement quietly going with it. 'Sweet and soup on alternate days' is not a rule: it is what the two day-restrictions below already produce (sweet Mon/Wed/Fri, soup Tue/Thu/Sat/Sun). 'Soya can be served as one of the vegetable options' is permission, not a constraint, so nothing enforces it — Pune carries soya veg dries and gravies and they are already eligible.",
     "disable": [
-      "leafy_veg_dry_15d_window"
+      "leafy_veg_dry_15d_window",
+      "raita_is_a_staple"
     ],
+    "_disable_why": "raita_is_a_staple: owner, 16 Dec, 'curd and raita can cycle after 1 cycle, no frequency'. Pune's staple rule let any raita repeat on any day; it was written when the list had 2 raitas, and it has 27 now. Without it the Curd / Raita row is the default for every city: no dish twice in a plan, then least recently served first (freshness) across weeks, and no cooldown or weekly cap (COOLDOWN_EXEMPT_SLOTS; uniqueness lifts by itself if a plan has more days than dishes).",
     "_meal_shared_why": "'dessert, soup and indian bread shall be the same as Lunch' — the DINNER service repeats the lunch dish for these three slots, on the same day. It is the exact opposite of the planner's default, which bans every lunch dish at dinner (note 39), so it cannot be a solver rule: the two services are separate solves and neither can see the other. The planner pins the lunch dish in and leaves these slots out of the exclusion it would otherwise send. `bread` is here for completeness and is already true by another route — the chapati pin below is client-wide, so both services serve it anyway; listing it means the requirement survives the pin being changed. Soup and dessert are the halves that actually need this: both are day-restricted at this site and the dish varies by day.",
     "meal_shared_categories": [
       "dessert",
@@ -18,6 +20,20 @@
       }
     ],
     "rules": [
+      {
+        "_comment": "Owner, 16 Dec: plain curd waits its turn in the Curd / Raita cycle too. The list's `curd` row is a staple in every city (constants.REPEATABLE_ITEM_BASES), free to come any day: 4 days of a fortnight while three raitas were never served. Its `plain_curd` row is the same dish without that, so this row serves that one and every dish comes once a cycle (raita_is_a_staple is disabled above).",
+        "name": "corning_chakan_plain_curd_cycles_with_the_raitas",
+        "type": "selector_frequency",
+        "meals": [
+          "lunch",
+          "dinner"
+        ],
+        "base_slot": "curd_side",
+        "selector": {
+          "item": "curd"
+        },
+        "pin_only": true
+      },
       {
         "_comment": "'Soup should be served on Tuesday, Thursday, Saturday and Sunday.' The station stands down on the other three days, which is the half of the alternation that puts soup opposite the sweet.",
         "name": "corning_chakan_soup_tue_thu_sat_sun",
