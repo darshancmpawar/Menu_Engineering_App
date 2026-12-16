@@ -21,7 +21,8 @@ Config::
         "daily_max": null,   # per-day: at most N matching items in one day
         "daily_min": null,   # per-day: at least N matching items EVERY day
         "allowed_day_types": null,     # themes the selector may appear on
-        "forbidden_weekdays": null     # weekdays it may NOT appear on
+        "forbidden_weekdays": null,    # weekdays it may NOT appear on
+        "pin_only": false    # matches leave the pool: only a client's own pin serves one
     }
 
 At least one of ``max``/``min``/``exact``/``daily_max``/``daily_min``/
@@ -96,7 +97,7 @@ logger = logging.getLogger(__name__)
 
 _SELECTOR_KEYS = frozenset({
     'flag', 'sub_category', 'item', 'key_ingredient', 'primary_protein',
-    'course_type', 'cuisine_family', 'state_origin', 'admin_type',
+    'course_type', 'cuisine_family', 'state_origin', 'admin_type', 'client',
 })
 _TEXT_COLS = {
     'sub_category': 'sub_category', 'item': 'item',
@@ -109,6 +110,9 @@ _TEXT_COLS = {
     # `non_state` / `foreign`, and only the first two carry a real region (the
     # rest are pan-level buckets that restate the cuisine family).
     'state_origin': 'state_origin', 'admin_type': 'admin_type',
+    # The list's `client` column: Pune is full-pool, so a row tagged for one
+    # client reaches every client unless a `pin_only` rule keeps it out.
+    'client': 'client',
 }
 #: Both spellings, and the SAME table `slot_day_restriction_rule` reads — a
 #: config writing "sat" for one rule and "saturday" for the other should not
@@ -393,6 +397,7 @@ class SelectorFrequencyRule(BaseMenuRule):
                                    self.min_per_week)) \
                 and not self.non_consecutive \
                 and not self.forbidden_weekdays \
+                and not self.config.get('pin_only') \
                 and self.allowed_months is None \
                 and self.allowed_day_types is None:
             # `allowed_day_types` stands alone for the same reason
@@ -404,7 +409,7 @@ class SelectorFrequencyRule(BaseMenuRule):
             errs.append("at least one of max / max_per_week / min / min_per_week "
                         "/ exact / daily_max / non_consecutive / "
                         "forbidden_weekdays / allowed_day_types / allowed_months "
-                        "is required")
+                        "/ pin_only is required")
         if self._bad_months:
             errs.append(
                 f"allowed_months has unreadable month(s): {self._bad_months}. "
@@ -439,7 +444,14 @@ class SelectorFrequencyRule(BaseMenuRule):
         """``once_a_day_across_services``: not on a day an earlier service has
         already served this family (owner, 1 Dec: "the day lunch has aloo we
         don't have aloo in dinner"). Earlier dishes are looked up in this
-        service's pools; a cell left with nothing keeps its pool."""
+        service's pools; a cell left with nothing keeps its pool.
+
+        ``pin_only``: matching dishes never reach the solver. A client's own pin
+        still places one (`MenuSolver._build_cells` falls back to the unfiltered
+        pool for it): Corning Chakan's Wednesday dishes (owner, 9 Dec)."""
+        if self.config.get('pin_only') and len(pool) and (
+                self.base_slots is None or base_slot in self.base_slots):
+            pool = pool[~pool.apply(self._row_matches, axis=1)]
         if not self.config.get('once_a_day_across_services') or len(pool) == 0:
             return pool
         if self.base_slots is not None and base_slot not in self.base_slots:

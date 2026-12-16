@@ -313,10 +313,22 @@ class AttributeGroupingRule(BaseMenuRule):
             # the raw literals — the day-bool below collapses "this value is on
             # the plate" to one variable and by construction cannot see the
             # same ingredient twice on one plate, which is the whole point here.
+            # A day whose every cell is one fixed dish (Corning Chakan's
+            # Wednesday menu: avial and veg chettinad curry, both mixed
+            # vegetables) is the client's menu, not a choice: same as colour.
+            fixed_day = all(len(c.cand_rows) == 1 for c in day_cells)
             if self.max_cells_per_day is not None:
                 for val, lits in groups.items():
-                    if len(lits) > self.max_cells_per_day:
-                        model.Add(sum(lits) <= self.max_cells_per_day)
+                    if len(lits) <= self.max_cells_per_day:
+                        continue
+                    if fixed_day:
+                        logger.info(
+                            "%s: not applied on day %d, every %s row is a "
+                            "fixed dish (%d share %r)", self.name, di,
+                            scope_name, len(lits), val,
+                            extra={RELAXATION: self.name})
+                        continue
+                    model.Add(sum(lits) <= self.max_cells_per_day)
 
             for val, lits in groups.items():
                 vi = val_idx.setdefault(val, len(val_idx))

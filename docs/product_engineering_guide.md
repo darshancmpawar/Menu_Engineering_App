@@ -233,8 +233,8 @@ Generate replays a saved week if one exists; otherwise it solves each service in
 **Regenerate** re-solves only the cells the chef selected.
 
 1. The planner sends the current plan, the cells to replace and every dish already shown for those cells.
-2. The server rejects a pinned cell (400), locks every other cell, and forbids the old and already-seen dishes.
-3. If that is infeasible, it retries with a −270,000 penalty on the old dish instead of a ban.
+2. The server rejects a pinned cell (400), locks every other cell, and forbids the old and already-seen dishes. A pairing (breakfast sides follow the main) unlocks both rows that day, so selecting the main or a side re-solves the whole combo.
+3. If that is infeasible, it lifts the ban only on cells with no unused dish left (every chutney already on another day) and puts a −270,000 penalty on their old dish. If that still fails, every selected cell gets the penalty instead of the ban.
 4. Regenerate does not capture relaxations, so after it the explanation still shows the original plan's relaxations.
 
 **Pick** puts a dish the chef names into a cell without solving. It refuses a pinned cell, a dish that is not in that slot's city list, or a dish already used in the same ISO week. It then warns about any rule the dish breaks: cooldown, rice-bread gap, any pre-filter, plate checks.
@@ -596,6 +596,10 @@ Breakfast and snacks never copy the lunch counter (PR #159). Each breakfast or s
 - **Fixed text rows.** White Rice, Pickle and Dressing are stamped after the solve, never chosen.
 - **`constant_items`.** A slot pinned to a dish or text for the whole plan or on given weekdays, across every service. A pin naming a dish in the list makes that cell's only candidate the dish; a pin naming text not in the list is stamped as text.
 - **`constant_items_by_meal`.** The same, per service (for example Corning Chakan's chapati, salad and dressing at lunch and dinner only).
+- **Rotations.** A list value cycles by week number (`week_number % len`), on its own or for one weekday (`{"wednesday": [...]}`); `""` in the list turns the slot off that week. Corning Chakan's ten Wednesday theme menus are ten-item lists per row.
+- **A client's own pin wins.** The day's filters (cooldown, dinner's ban on lunch dishes, the theme) never drop it, and a day where every colour row is pinned skips colour variety, as a day whose veg rows are all pinned skips Pune's one-dish-per-key-ingredient rule. A dish shared from another counter is still filtered.
+- **Pin-only dishes.** A `selector_frequency` rule with `"pin_only": true` takes its matches out of every pool, so only a client's own pin serves one. Pune's `pune_corning_chakan_dishes_only_by_pin` uses the `client` selector to keep Corning Chakan's Wednesday dishes away from other days and other clients.
+- **Speciality row.** `speciality` is a fixed-text row with no default; it prints only where a client pins it (Corning Chakan's Wednesday theme name).
 - **Staples.** A dish pinned on 2 or more dates is automatically allowed to repeat; `repeatable_items` declares staples by rule.
 
 ### 7.5 Adding or changing a client

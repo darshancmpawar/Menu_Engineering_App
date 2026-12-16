@@ -201,6 +201,11 @@ def rules_and_skip_for_client(
                 spec, _weekday_name_fn(d), week_number(d))
             if value is None:
                 continue
+            if value == '':
+                # "" in a rotation list = the slot is off that week (Corning
+                # Chakan's Wednesday menus: white rice on two of ten weeks).
+                skip_cells.add((d, slot_id))
+                continue
             # Sibling entries are base-level on purpose: every expansion of
             # the excluded slot goes away for that day. This holds either way —
             # a pinned curd still removes curd_side.

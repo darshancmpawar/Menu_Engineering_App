@@ -18,6 +18,7 @@ from ._helpers import (
     planned_dates as _planned_dates,
 )
 from .menu_solver import MenuSolver, SolverConfig, REGEN_SIMILARITY_PENALTY
+from ..menu_rules.pairing_rule import PairingRule
 from ..preprocessor.column_mapper import _norm_str
 
 logger = logging.getLogger(__name__)
@@ -102,13 +103,24 @@ class MenuRegenerator:
             base_slots, self.cfg.slot_counts or {s: 1 for s in base_slots}
         )
 
+        # A pairing ties two rows (breakfast sides follow the main): ticking
+        # either re-solves both that day, blank sides too. Locked, the other
+        # half admits only the old dish, the hard block is infeasible and the
+        # fallback hands the same combo back.
+        unlocked = {d: set(slots) for d, slots in replace_mask.items()}
+        for group in ({r.when_slot, r.then_slot} for r in self.menu_rules
+                      if isinstance(r, PairingRule)):
+            for slots in unlocked.values():
+                if any(s.split('__')[0] in group for s in slots):
+                    slots.update(s for s in expanded_slots if s.split('__')[0] in group)
+
         # Build locked dict
         locked = {}
         for d in dates:
             for slot_id in expanded_slots:
                 if _cell_is_skipped(self.skip_cells, d, slot_id):
                     continue
-                if slot_id not in replace_mask.get(d, set()):
+                if slot_id not in unlocked.get(d, set()):
                     val = base_plan.get(d, {}).get(slot_id, '')
                     locked[d, slot_id] = _norm_str(_strip_color_suffix(val))
 
@@ -164,6 +176,23 @@ class MenuRegenerator:
                 exc,
             )
 
+        # Second try: only a cell with no unused dish left (all 14 chutneys
+        # already on the other 13 days) gives up its block; the other ticked
+        # cells still change instead of all coming back as they were.
+        stuck = _stuck_cells(getattr(solver, 'last_cells', None), locked, forbidden)
+        if stuck and len(stuck) < len(forbidden):
+            try:
+                result = solver.solve(
+                    locked=locked,
+                    forbidden={k: v for k, v in forbidden.items() if k not in stuck},
+                    similarity={(d, s, i): REGEN_SIMILARITY_PENALTY
+                                for d, s in stuck for i in forbidden[d, s]})
+                self.rule_failures = list(solver.rule_failures)
+                self.pinned_cells = set(solver.pinned_cells)
+                return result
+            except RuntimeError as exc:
+                logger.info("Regenerate partial hard-block infeasible too: %s", exc)
+
         # Fallback: allow old items but penalize them heavily
         similarity_penalties = {}
         for (d, slot_id), old_items in forbidden.items():
@@ -177,3 +206,18 @@ class MenuRegenerator:
             return result
         except RuntimeError as e:
             raise RuntimeError(f'Regeneration failed: {e}') from e
+
+
+def _stuck_cells(cells, locked, forbidden) -> Set[Tuple[dt.date, str]]:
+    """Ticked cells whose every other candidate already sits on another day
+    of the plan in the same row, so the hard block cannot be met."""
+    used: Dict[str, Set[str]] = {}
+    for (_d, slot_id), item in locked.items():
+        used.setdefault(slot_id.split('__')[0], set()).add(item)
+    stuck = set()
+    for c in cells or ():
+        old = forbidden.get((c.date, c.slot_id))
+        if old is not None and not (
+                {_norm_str(i) for i in c.cand_df['item']} - old - used.get(c.base_slot, set())):
+            stuck.add((c.date, c.slot_id))
+    return stuck
